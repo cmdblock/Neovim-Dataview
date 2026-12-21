@@ -1,0 +1,6 @@
+runtime/node_modules/
+*.log
+plugin/.generated/
+tests/integration/fixtures/vault-large/
+.luarc.json.bak
+doc/tags
