@@ -102,6 +102,12 @@ test("ingest：date/duration 标记 → DateTime/Duration，可比较", () => {
   assert.equal(math.due.toISODate(), "2026-11-13");
   assert.ok(lux.isDateTime(math.file.mtime));
   assert.equal(math.file.mtime.valueOf(), 1791000000 * 1000);
+  // Obsidian 隐式字段 cday/mday（按天取整的创建/修改时间；与时区无关的断言）
+  assert.ok(lux.isDateTime(math.file.cday));
+  assert.ok(lux.isDateTime(math.file.mday));
+  assert.equal(math.file.mday.toISO(), math.file.mtime.startOf("day").toISO());
+  assert.equal(math.file.cday.toISO(), math.file.ctime.startOf("day").toISO());
+  assert.equal(math.file.mday.hour, 0);
 
   const english = pages.find((p) => p.id === "10-Work/english.md");
   assert.ok(lux.isDuration(english.span));
@@ -253,6 +259,30 @@ test("dv.paragraph(Page)：link 文本化为 Obsidian 风格 [[name]]", () => {
   assert.equal(result().text, "[[math]]", "页面链接显示为双链格式");
 });
 
+test("dv.fileLink：构造 Link（序列化为 link Cell，默认显示名去 .md）", () => {
+  const { dv, result } = makeDv();
+  // 默认显示名 = 文件名去扩展名
+  const l1 = dv.fileLink("10-Work/math.md");
+  assert.equal(l1.path, "10-Work/math.md");
+  assert.equal(l1.display, "math");
+  assert.equal(l1.embed, false);
+  // 自定义显示名；embed 被接受但渲染忽略
+  const l2 = dv.fileLink("sub/note", true, "我的笔记");
+  assert.equal(l2.path, "sub/note");
+  assert.equal(l2.display, "我的笔记");
+  assert.equal(l2.embed, true);
+  // 反斜杠归一化
+  assert.equal(dv.fileLink("a\\b.md").path, "a/b.md");
+  // 通过 dv.table 序列化为 link Cell
+  dv.table(["名称"], [[dv.fileLink("10-Work/math.md", false, "数学")]]);
+  assert.deepEqual(result().rows, [[{ type: "link", path: "10-Work/math.md", display: "数学" }]]);
+  // 参数校验
+  assert.throws(() => dv.fileLink(""), TypeError, "空 path 应 TypeError");
+  assert.throws(() => dv.fileLink(42), TypeError, "非字符串 path 应 TypeError");
+  assert.throws(() => dv.fileLink("a", "yes"), TypeError, "embed 非布尔应 TypeError");
+  assert.throws(() => dv.fileLink("a", false, 42), TypeError, "display 非字符串应 TypeError");
+});
+
 test("多输出块 → document；0 块 → 空 list", () => {
   const empty = makeDv();
   assert.deepEqual(empty.result(), { type: "list", items: [] });
@@ -333,7 +363,7 @@ test("dv 可枚举方法列表 = 支持集", () => {
   const { dv } = makeDv();
   assert.deepEqual(
     Object.keys(dv).sort(),
-    ["array", "current", "date", "duration", "el", "header", "isArray", "list", "page", "pages", "paragraph", "span", "table", "taskList"],
+    ["array", "current", "date", "duration", "el", "fileLink", "header", "isArray", "list", "page", "pages", "paragraph", "span", "table", "taskList"],
   );
   assert.ok(!Object.keys(dv).includes("query"));
 });

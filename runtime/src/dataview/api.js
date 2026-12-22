@@ -2,7 +2,7 @@
  * DataviewJS dv 对象（协议 §5 严格子集）。
  *
  * 支持集（= dv 自身可枚举方法列表）：pages page current array isArray table
- * list header paragraph span el taskList date duration。
+ * list header paragraph span el taskList date duration fileLink。
  *
  * 其余一切 `dv.*`（query execute tryEvaluate view io ds render mdBlocks
  * formatting icon metadata toMarkdown markdownGenerator …）经 Proxy 一律抛
@@ -22,11 +22,13 @@
 import { DataArray } from "./data-array.js";
 import { UnsupportedError } from "../utils/errors.js";
 import { toText } from "./render.js";
+import { LINK_MARK } from "./pages.js";
 
 /** 支持的 dv 键（Proxy 支持集；枚举可见性即此列表）。 */
 export const SUPPORTED_DV_KEYS = Object.freeze([
   "pages", "page", "current", "array", "isArray", "table", "list",
   "header", "paragraph", "span", "el", "taskList", "date", "duration",
+  "fileLink",
 ]);
 
 const UNSUPPORTED_SUFFIX = "() is not implemented in nvim-dataview v1 (see docs/api-compatibility.md)";
@@ -281,6 +283,35 @@ export function createDv(ctx) {
           line: Number.isInteger(t.line) ? t.line : null,
         }));
       collector.push({ type: "task", items });
+    },
+
+    /**
+     * 构造指向 vault 文件的链接（序列化为协议 Link Cell，渲染 [[display]]）。
+     * @param {string} path vault 相对路径（可带 .md）
+     * @param {boolean} [embed] 忽略（Partial：本引擎一律渲染 [[name]]）
+     * @param {string} [display] 显示名（缺省 = 文件名去扩展名）
+     * @returns {{path: string, display: string, embed: boolean}}
+     * @throws {TypeError}
+     */
+    fileLink(path, embed, display) {
+      if (typeof path !== "string" || path.length === 0) {
+        throw new TypeError("dv.fileLink(): path must be a non-empty string");
+      }
+      if (embed !== undefined && typeof embed !== "boolean") {
+        throw new TypeError("dv.fileLink(): embed must be a boolean");
+      }
+      if (display !== undefined && typeof display !== "string") {
+        throw new TypeError("dv.fileLink(): display must be a string");
+      }
+      const norm = path.replaceAll("\\", "/");
+      const base = norm.split("/").pop() ?? "";
+      const obj = {
+        path: norm,
+        display: display ?? base.replace(/\.md$/i, ""),
+        embed: !!embed,
+      };
+      Object.defineProperty(obj, LINK_MARK, { value: true, enumerable: false });
+      return obj;
     },
 
     /**

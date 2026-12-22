@@ -140,6 +140,73 @@ H.describe("integration DataviewJS", function()
     H.ok(ok, "DataviewInfo must not error")
   end)
 
+  H.it("user regression: dv.fileLink + file.mday grouped board script", function()
+    G.write(dir .. "/80-Projects/写视频-任务流程.md", "---\nstatus: doing\n---\n# 写视频\n")
+    G.write(dir .. "/80-Projects/剪视频-任务流程.md", "---\nstatus: todo\n---\n# 剪视频\n")
+    G.write(dir .. "/80-Projects/发视频-任务流程.md", "---\nstatus: done\n---\n# 发视频\n")
+    G.write(dir .. "/80-Projects/无关笔记.md", "---\nstatus: doing\n---\n# 无关\n")
+    local index = require("dataview.core.index")
+    index.reset()
+    index.build_once()
+    local file = dir .. "/项目看板.md"
+    G.write(file, [[```dataviewjs
+const pages = dv.pages('"80-Projects"').where(p => p.file.name.includes("任务流程"));
+
+// 分组逻辑保持不变
+const groups = pages.groupBy(p => p.status);
+
+const statusOrder = {
+    "todo": 1,
+    "doing": 2,
+    "done": 3
+};
+
+const sortedGroups = groups.sort(g => statusOrder[g.key] || 99, 'asc');
+
+for (let group of sortedGroups) {
+    if (group.key) {
+        dv.header(3, group.key);
+
+        // 将 dv.list 改为 dv.table
+        dv.table(
+            ["任务名称", "更新时间"], // 这里定义表头
+            group.rows.map(p => {
+                // 处理文件名：去掉“-任务流程”
+                const cleanName = p.file.name.replace("-任务流程", "");
+
+                // 返回表格的一行数据
+                return [
+                    dv.fileLink(p.file.path, false, cleanName), // 第一列：清洁后的链接
+                    p.file.mday // 第二列：展示最后修改日期（可选，不需要可删除）
+                ];
+            })
+        );
+    }
+}
+```
+]])
+    orig = G.run_block(file, "dataviewjs", 1)
+    G.wait_for(function()
+      local w, b = G.result_win()
+      return b ~= nil and G.has(b, "发视频")
+    end, 30000)
+    local win, buf = G.result_win()
+    local full = table.concat(G.lines(buf), "\n")
+    H.ok(full:find("### todo") and full:find("### doing") and full:find("### done"), "status headers:\n" .. full)
+    H.ok(full:find("任务名称") and full:find("更新时间"), "table headers")
+    H.ok(full:find("%[%[写视频%]%]"), "cleanName wikilink")
+    H.ok(full:find("%[%[剪视频%]%]"), "cleanName wikilink")
+    H.ok(full:find("%[%[发视频%]%]"), "cleanName wikilink")
+    H.ok(not full:find("无关", 1, true), "file without 任务流程 must be filtered out")
+    H.ok(full:find("%d%d%d%d%-%d%d%-%d%d"), "file.mday date rendered")
+    local iTodo = full:find("### todo")
+    local iDoing = full:find("### doing")
+    local iDone = full:find("### done")
+    H.ok(iTodo and iDoing and iDone and iTodo < iDoing and iDoing < iDone, "statusOrder todo < doing < done")
+    vim.api.nvim_win_close(win, true)
+    vim.api.nvim_set_current_win(orig)
+  end)
+
   H.it("hard timeout kills the worker loop, runtime recovers", function()
     require("dataview").setup({
       vault_root = dir,

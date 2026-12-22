@@ -17,7 +17,7 @@
  */
 
 import { getLuxon } from "../adapters/luxon.js";
-import { PAGE_MARK } from "../dataview/pages.js";
+import { PAGE_MARK, LINK_MARK } from "../dataview/pages.js";
 import { TASK_MARK } from "../dataview/tasks.js";
 
 /** 单元格递归深度上限（超出 → JsonText "[MaxDepth]"）。 */
@@ -101,6 +101,14 @@ export function serializeValue(value, lux = getLuxon(), depth = 0, seen = new We
       text: typeof value.text === "string" ? value.text : String(value.text ?? ""),
       completed: !!value.completed,
       path: typeof value.path === "string" ? value.path : null,
+    };
+  }
+  // dv.fileLink 返回值（Symbol 标记）→ Link Cell。
+  if (value[LINK_MARK] === true) {
+    return {
+      type: "link",
+      path: typeof value.path === "string" ? value.path : "",
+      display: typeof value.display === "string" ? value.display : "",
     };
   }
   if (depth > MAX_CELL_DEPTH) return { type: "json", text: "[MaxDepth]" };

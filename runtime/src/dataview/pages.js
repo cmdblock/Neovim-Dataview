@@ -21,6 +21,9 @@ import { buildFileView } from "./file.js";
 /** 页面视图内部标记（非枚举 Symbol）。 */
 export const PAGE_MARK = Symbol.for("nvim-dataview.page");
 
+/** dv.fileLink 返回值的内部标记（非枚举 Symbol，序列化为协议 Link Cell）。 */
+export const LINK_MARK = Symbol.for("nvim-dataview.filelink");
+
 /** 递归转换深度上限。 */
 const MAX_CONVERT_DEPTH = 32;
 

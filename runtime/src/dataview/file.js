@@ -26,14 +26,19 @@ export function buildFileView(raw, pageId, lux) {
   const num = (v, dflt) => (typeof v === "number" && Number.isFinite(v) ? v : dflt);
 
   const path = str(src.path, typeof pageId === "string" ? pageId : "");
+  const ctime = unixSecondsToDateTime(num(src.ctime, 0), lux);
+  const mtime = unixSecondsToDateTime(num(src.mtime, 0), lux);
   const file = {
     name: str(src.name, ""),
     path,
     folder: str(src.folder, ""),
     ext: str(src.ext, ""),
     size: num(src.size, 0),
-    ctime: unixSecondsToDateTime(num(src.ctime, 0), lux),
-    mtime: unixSecondsToDateTime(num(src.mtime, 0), lux),
+    ctime,
+    mtime,
+    // Obsidian 隐式字段：创建/修改日期（按天取整）
+    cday: ctime.startOf("day"),
+    mday: mtime.startOf("day"),
     tags: Array.isArray(src.tags) ? src.tags.slice() : [],
     links: Array.isArray(src.links) ? src.links.slice() : [],
     tasks: ingestTasks(src.tasks, path),

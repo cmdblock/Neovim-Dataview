@@ -83,6 +83,7 @@ target 并去掉 `#heading`；Markdown 链接取文件名去 `.md`，跳过 `htt
 | `dv.span(content)` | Compatible | 行内文本（渲染为独立文本行） | api.js:244-246 |
 | `dv.el(tag, content, opts)` | **Partial** | 仅文本化：块级标签（div/p/table/ul/…，见 `BLOCK_TAGS`）→ paragraph，其余/未知标签 → span；`opts` 忽略；`content` 为数组时拼接 | api.js:35-40, 255-266 |
 | `dv.taskList(hide)` | **Partial** | 签名与 Obsidian 不同：Obsidian 为 `dv.taskList(tasks, groupByFile?)`，此处只收集**当前页** `current.file.tasks`，可选 `hide=true` 隐藏已完成；结果渲染为任务列表（`[ ]`/`[x]` + 跳转路径） | api.js:272-284, `renderer/task.lua` |
+| `dv.fileLink(path, embed, display)` | **Partial** | 构造指向 vault 文件的链接：序列化为 Link Cell、渲染为 `[[display]]`；`display` 缺省 = 文件名去 `.md`；**`embed` 被接受但忽略**（一律渲染 `[[name]]`，不加 `!` 前缀）；参数类型不符抛 `TypeError` | api.js:fileLink, serialize.js:LINK_MARK |
 | `dv.date(input, fmt)` | **Partial** | 接受 ISO 串、`"today"`/`"now"`、DateTime 透传、JS `Date`、`{year,month,day,…}`；无时区串按**系统本地时区**解析；非法 → `TypeError`。**差异**：给定 `fmt` 时返回 `toFormat(fmt)` 字符串（Obsidian 返回 DateTime） | api.js:295-324 |
 | `dv.duration(input, unit)` | **Partial** | 接受 `"7 days"`、`"1d2h"` 简式、ISO `P` 串、`{days:2}`、数字+单位、Duration 透传；单位别名表见 `UNIT_ALIASES`（`"m"` = minutes）；非法 → `TypeError`；Duration 方法依赖 luxon 档位（见 §4） | api.js:43-53, 79-106, 334-367 |
 | `dv.query` / `dv.execute` / `dv.executeJs` / `dv.tryEvaluate` / `dv.evaluate` | Unsupported | Proxy 抛 `UnsupportedError` | api.js:370-375 |
@@ -120,6 +121,7 @@ target 并去掉 `#heading`；Markdown 链接取文件名去 `.md`，跳过 `htt
 | `p.id` / `p.file.path` | Compatible | vault 相对路径（正斜杠）；`p.id` 缺省回退 `file.path` | pages.js:47, 60 |
 | `file.name` `file.path` `file.folder` `file.ext` `file.size` | Compatible | 缺失补默认值（`""`/`0`） | file.js:28-34 |
 | `file.ctime` / `file.mtime` | Compatible | 运行时转为 luxon `DateTime`（Unix 秒 → JS Date） | file.js:35-36, 50-52 |
+| `file.cday` / `file.mday` | Compatible | Obsidian 隐式字段：创建/修改日期（`ctime`/`mtime` 按天取整） | file.js:40-44 |
 | `file.tags` | Compatible | 字符串数组：frontmatter `tags` + 正文 `#tag` 合并去重 | `core/index.lua:214-227`, file.js:37 |
 | `file.links` | **Partial** | 字符串数组（目标名），不是 Link 对象；`file.links[0].path` 不可用 | `core/index.lua:137-173`, file.js:38 |
 | `file.tasks` | Compatible | 元素 `{text, completed, path, line}`；`dv.taskList` 使用同一结构 | `core/index.lua:174-184`, tasks.js:21-23 |

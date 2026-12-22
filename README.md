@@ -229,13 +229,14 @@ dv.table(
   `FLATTEN` / `TASK` / `FROM #tag` / 其它函数 → 解析错误
   `unsupported in nvim-dataview v1: <token>`。
 - **DataviewJS 支持**：`dv.pages/page/current/array/isArray/table/list/header/
-paragraph/span/taskList/date/duration`，`dv.el` 为 Partial；DataArray 的
+paragraph/span/taskList/date/duration/fileLink`，`dv.el` 为 Partial；DataArray 的
   `where/filter/map/flatMap/sort/groupBy/distinct/limit/slice/first/last/
 array/join` 等。其余 `dv.*`（`view`、`query`、`execute`、`io`、`ds` …）
   一律抛 `UnsupportedError`。
 - **Page 数据**：frontmatter 字段平铺在页面顶层；`file.{name,path,folder,ext,
-size,ctime,mtime,tags,links,tasks}`；日期标记转 luxon `DateTime`、时长标记
-  转 luxon `Duration`。`file.link` 只在 DQL 中可用，JS 页面视图中不存在。
+size,ctime,mtime,cday,mday,tags,links,tasks}`；日期标记转 luxon `DateTime`、
+  时长标记转 luxon `Duration`。`file.link` 只在 DQL 中可用，JS 页面视图中不存在
+  （JS 里用 `dv.fileLink(path)` 构造链接）。
 - **luxon**：优先用 npm 安装的 `luxon`（`:DataviewInfo` 显示 `luxon: npm`）；
   缺失时退化为内置子集（无 IANA 时区、固定长度月/年、`toHuman` 仅英文等）。
 - **脚本环境**：每请求一个 `worker_threads` worker + `node:vm` 上下文；无
@@ -251,23 +252,23 @@ size,ctime,mtime,tags,links,tasks}`；日期标记转 luxon `DateTime`、时长�
 # Lua 单元测试（77 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
 
-# Node 运行时单元测试（77 个）——需先安装依赖
+# Node 运行时单元测试（78 个）——需先安装依赖
 npm install --prefix runtime
 node --test tests/node
 
 # 运行时自测（握手 / 执行 / 关闭）
 node runtime/selftest.js
 
-# 端到端集成测试（测试 A–D + 用户场景回归，真实子进程 + 浮窗，18 个）
+# 端到端集成测试（测试 A–D + 用户场景回归，真实子进程 + 浮窗，19 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 
-# 集成测试 + 性能（测试 E：1000 个含中文路径的 .md 文件，共 24 个）
+# 集成测试 + 性能（测试 E：1000 个含中文路径的 .md 文件，共 25 个）
 # PowerShell:  $env:NVIM_DV_PERF="1"; nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 # bash:        NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 ```
 
-预期输出：`lua tests: 77 passed, 0 failed`、`ℹ pass 77` / `ℹ fail 0`、
-`selftest OK`、`lua tests: 18 passed`（含性能为 24 passed）。
+预期输出：`lua tests: 77 passed, 0 failed`、`ℹ pass 78` / `ℹ fail 0`、
+`selftest OK`、`lua tests: 19 passed`（含性能为 25 passed）。
 
 ## 架构
 
