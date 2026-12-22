@@ -188,6 +188,7 @@ dv.table(
   文件链接）、`LIST`、`FROM "folder"` /
   `FROM this.file.folder` / `FROM ""`、`WHERE`（`=` `!=` `>` `<` `>=` `<=`
   `AND` `OR` `NOT` 括号、`contains()`）、多键 `SORT ... ASC|DESC`、`LIMIT n`。
+  `file.link` 以 Obsidian 双链格式 `[[文件名]]` 显示（`<CR>` 仍可跳转到源文件）。
   `GROUP BY` / `FLATTEN` / `TASK` / `FROM #tag` / 其它函数 → 解析错误
   `unsupported in nvim-dataview v1: <token>`。
 - **DataviewJS 支持**：`dv.pages/page/current/array/isArray/table/list/header/
@@ -213,7 +214,7 @@ size,ctime,mtime,tags,links,tasks}`；日期标记转 luxon `DateTime`、时长�
 # Lua 单元测试（69 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
 
-# Node 运行时单元测试（76 个）——需先安装依赖
+# Node 运行时单元测试（77 个）——需先安装依赖
 npm install --prefix runtime
 node --test tests/node
 
@@ -228,7 +229,7 @@ nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 # bash:        NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 ```
 
-预期输出：`lua tests: 69 passed, 0 failed`、`ℹ pass 76` / `ℹ fail 0`、
+预期输出：`lua tests: 69 passed, 0 failed`、`ℹ pass 77` / `ℹ fail 0`、
 `selftest OK`、`lua tests: 14 passed`（含性能为 20 passed）。
 
 ## 架构

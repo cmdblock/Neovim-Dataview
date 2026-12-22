@@ -203,7 +203,8 @@ Result (protocol.md §4)                     renderer/init.lua
 ```
 
 - Cell → 文本：`renderer/text.lua`（`date` 取 `value`，`duration` 取 `display`，
-  `link` 取 `display`，`task` 取 `text`，`json` 取 `text`，数组以 `, ` 连接，
+  `link` 渲染为 Obsidian 双链格式 `[[display]]`（`display` 为空回退 `path`），
+  `task` 取 `text`，`json` 取 `text`，数组以 `, ` 连接，
   `null` 显示为空）。
 - 截断：`renderer/init.lua` 最多渲染 `MAX_LINES = 2000` 行，超出时末行替换为
   `… truncated (N more rows)`。

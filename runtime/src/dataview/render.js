@@ -53,7 +53,7 @@ export function toText(value, lux) {
     switch (cell.type) {
       case "date": return cell.value;
       case "duration": return cell.display;
-      case "link": return cell.display;
+      case "link": return `[[${cell.display || cell.path || ""}]]`;
       case "task": return cell.text;
       case "json": return cell.text;
       default: return String(cell);

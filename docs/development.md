@@ -39,7 +39,7 @@ Neovim-Dataview/
     ├── harness.lua          自定义零依赖 Lua 测试框架
     ├── run.lua              Lua 单元测试入口
     ├── lua/                 8 个 spec（69 用例）
-    ├── node/                node:test 测试（76 用例）+ runtime-client.js 辅助
+    ├── node/                node:test 测试（77 用例）+ runtime-client.js 辅助
     └── integration/         端到端测试（A–D + E 性能）：run.lua, vault_gen.lua, *.test.lua
 ```
 
@@ -74,9 +74,9 @@ npm install --prefix runtime
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
 # 预期: lua tests: 69 passed, 0 failed, 69 total   （退出码 0）
 
-# 2) Node 运行时单元测试（76 用例）
+# 2) Node 运行时单元测试（77 用例）
 node --test tests/node
-# 预期: ℹ tests 76 / ℹ pass 76 / ℹ fail 0          （退出码 0）
+# 预期: ℹ tests 77 / ℹ pass 77 / ℹ fail 0          （退出码 0）
 
 # 3) 运行时自测
 node runtime/selftest.js
@@ -127,7 +127,7 @@ NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integra
 unavailable 即时失败、`setup()` 重置、握手超时杀进程——最后一项按
 `vim.fn.executable("node")` 门控，其余不依赖 Node）。
 
-### 4.2 Node 单元测试（`tests/node/`，76 用例）
+### 4.2 Node 单元测试（`tests/node/`，77 用例）
 
 `api.test.js`、`data-array.test.js`、`executor.test.js`、`luxon-fallback.test.js`、
 `protocol.test.js`、`serialize.test.js`（`runtime-client.js` 与 `fixtures.js` 为辅助）。

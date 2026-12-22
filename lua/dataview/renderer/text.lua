@@ -41,7 +41,8 @@ function M.cell_to_text(cell)
     return tostring(cell.value or "")
   end
   if ct == "link" then
-    return tostring(cell.display or cell.path or "")
+    -- Obsidian-style wikilink display: [[name]] (path used when no display)
+    return "[[" .. tostring(cell.display or cell.path or "") .. "]]"
   end
   if ct == "duration" then
     return tostring(cell.display or cell.value or "")

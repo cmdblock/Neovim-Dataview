@@ -246,6 +246,13 @@ test("dv.paragraph / dv.span 输出结构", () => {
   assert.equal(n.result().text, "42");
 });
 
+test("dv.paragraph(Page)：link 文本化为 Obsidian 风格 [[name]]", () => {
+  const { dv, result, pages } = makeDv();
+  const math = pages.find((p) => p.id === "10-Work/math.md");
+  dv.paragraph(math);
+  assert.equal(result().text, "[[math]]", "页面链接显示为双链格式");
+});
+
 test("多输出块 → document；0 块 → 空 list", () => {
   const empty = makeDv();
   assert.deepEqual(empty.result(), { type: "list", items: [] });
