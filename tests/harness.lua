@@ -1,6 +1,12 @@
 -- Minimal busted-compatible test harness (no external deps).
 -- Specs do: local H = dofile("tests/harness.lua")  then H.describe/H.it/H.eq/H.ok.
 -- Runner: tests/run.lua (from repo root: nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua")
+-- Singleton: dofile() re-executes its chunk, so every call must yield the SAME
+-- registry or the runner would never see tests registered by specs.
+if _G.__dv_test_harness then
+  return _G.__dv_test_harness
+end
+
 local M = { tests = {}, passed = 0, failed = 0, failures = {} }
 local stack = {}
 
@@ -53,10 +59,11 @@ function M.run()
     end
   end
   for _, f in ipairs(M.failures) do
-    io.stdout.write("FAIL  " .. f.name .. "\n      " .. (f.msg:gsub("\n", "\n      ")) .. "\n")
+    io.stdout:write("FAIL  " .. f.name .. "\n      " .. (f.msg:gsub("\n", "\n      ")) .. "\n")
   end
-  io.stdout.write(string.format("lua tests: %d passed, %d failed, %d total\n", M.passed, M.failed, #M.tests))
+  io.stdout:write(string.format("lua tests: %d passed, %d failed, %d total\n", M.passed, M.failed, #M.tests))
   return M.failed
 end
 
+_G.__dv_test_harness = M
 return M
