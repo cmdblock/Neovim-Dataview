@@ -209,7 +209,7 @@ dv.table(
 在仓库根目录执行：
 
 ```sh
-# Lua 单元测试（62 个）
+# Lua 单元测试（68 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
 
 # Node 运行时单元测试（76 个）——需先安装依赖
@@ -227,7 +227,7 @@ nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 # bash:        NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 ```
 
-预期输出：`lua tests: 62 passed, 0 failed`、`ℹ pass 76` / `ℹ fail 0`、
+预期输出：`lua tests: 68 passed, 0 failed`、`ℹ pass 76` / `ℹ fail 0`、
 `selftest OK`、`lua tests: 13 passed`（含性能为 19 passed）。
 
 ## 架构

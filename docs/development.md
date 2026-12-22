@@ -38,7 +38,7 @@ Neovim-Dataview/
 └── tests/
     ├── harness.lua          自定义零依赖 Lua 测试框架
     ├── run.lua              Lua 单元测试入口
-    ├── lua/                 7 个 spec（62 用例）
+    ├── lua/                 8 个 spec（68 用例）
     ├── node/                node:test 测试（76 用例）+ runtime-client.js 辅助
     └── integration/         端到端测试（A–D + E 性能）：run.lua, vault_gen.lua, *.test.lua
 ```
@@ -70,9 +70,9 @@ npm install --prefix runtime
 ## 3. 验证命令与预期输出
 
 ```sh
-# 1) Lua 单元测试（62 用例）
+# 1) Lua 单元测试（68 用例）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
-# 预期: lua tests: 62 passed, 0 failed, 62 total   （退出码 0）
+# 预期: lua tests: 68 passed, 0 failed, 68 total   （退出码 0）
 
 # 2) Node 运行时单元测试（76 用例）
 node --test tests/node
@@ -118,11 +118,14 @@ NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integra
 
 ## 4. 测试体系
 
-### 4.1 Lua 单元测试（`tests/lua/`，7 个 spec，62 用例）
+### 4.1 Lua 单元测试（`tests/lua/`，8 个 spec，68 用例）
 
 `blocks_spec`、`frontmatter_spec`、`index_spec`、`parser_spec`、`protocol_spec`、
-`query_spec`、`renderer_spec`。入口 `tests/run.lua` 依次 `dofile` 各 spec 后调用
-`H.run()`。
+`query_spec`、`renderer_spec`、`runtime_spec`。入口 `tests/run.lua` 按
+`tests/lua/*_spec.lua` glob 依次 `dofile` 各 spec 后调用 `H.run()`。
+`runtime_spec` 覆盖 Node 运行时客户端的失败路径（坏 `node_path`、entry 缺失、
+unavailable 即时失败、`setup()` 重置、握手超时杀进程——最后一项按
+`vim.fn.executable("node")` 门控，其余不依赖 Node）。
 
 ### 4.2 Node 单元测试（`tests/node/`，76 用例）
 
@@ -220,8 +223,11 @@ string；现 Node 接受 string 或 null，其它类型仍报 `ProtocolError`。
   取消消息（Partial）。
 - luxon fallback 子集：无 IANA 时区名、固定长度月/年、`toHuman` 仅英文、
   `toFormat` token 受限（有 npm `luxon` 时不受此限）。
-- 运行时 Lua 客户端（`node/runtime.lua`）的单元测试覆盖失败路径（不可用、握手
-  失败、崩溃、超时、看门狗），正常路径由集成测试与 `runtime/selftest.js` 覆盖。
+- 运行时 Lua 客户端（`node/runtime.lua`）：单元测试（`tests/lua/runtime_spec.lua`）
+  覆盖失败路径——坏 `node_path`、entry 缺失、unavailable 即时失败与原因保留、
+  `setup()` 重置、握手超时杀进程、`executor.error_result` 文案去重；崩溃后自动
+  重启路径由集成测试的硬超时用例（`while(true)` → TimeoutError → 复用）覆盖；
+  正常路径由集成测试与 `runtime/selftest.js` 覆盖。
 
 ### Phase 6/7 未做项（`开发文档.md` 后续阶段）
 
