@@ -106,6 +106,27 @@ H.describe("integration DQL (test A)", function()
     vim.api.nvim_set_current_win(orig)
   end)
 
+  H.it("user regression: lowercase keywords + ! negation", function()
+    G.write(dir .. "/20-Study/10-Tools/00-安装.md", "---\nstatus: todo\n---\n# 00-安装\n")
+    G.write(dir .. "/20-Study/10-Tools/00-tools.md", "---\nstatus: todo\n---\n# 00-tools\n")
+    local index = require("dataview.core.index")
+    index.reset()
+    index.build_once()
+    local file = dir .. "/工具查询.md"
+    G.write(file, [[```dataview
+table
+from "20-Study/10-Tools"
+WHERE  contains(file.name, "00") and !contains(file.name, "00-tools")
+```
+]])
+    orig = G.run_block(file, "dataview", 1)
+    local win, buf = G.result_win()
+    H.ok(G.has(buf, "00%-安装"), "file with 00 but not 00-tools must match")
+    H.ok(not G.has(buf, "00%-tools"), "negated contains must exclude 00-tools")
+    vim.api.nvim_win_close(win, true)
+    vim.api.nvim_set_current_win(orig)
+  end)
+
   H.it("user regression: bare TABLE over nested Chinese/space folder", function()
     -- exactly the structure a user reported failing with
     -- "unsupported in nvim-dataview v1: FROM"

@@ -95,6 +95,26 @@ H.describe("dql.parser", function()
     H.eq(#ast.where.expr.right.args, 2)
   end)
 
+  H.it("accepts Dataview operator aliases and case-insensitive keywords", function()
+    local ast = ok_ast('table x from "a" where !contains(file.name, "y") and a == 1 || b != 2')
+    H.eq(ast.kind, "table")
+    H.eq(ast.from.kind, "literal")
+    H.eq(ast.from.value, "a")
+    H.eq(ast.where.kind, "binary")
+    H.eq(ast.where.op, "or") -- || is OR
+    H.eq(ast.where.left.kind, "binary")
+    H.eq(ast.where.left.op, "and") -- lowercase `and`
+    H.eq(ast.where.left.left.kind, "unary")
+    H.eq(ast.where.left.left.op, "not") -- ! is NOT
+    H.eq(ast.where.left.right.kind, "binary")
+    H.eq(ast.where.left.right.op, "=") -- == normalized to =
+    H.eq(ast.where.right.op, "!=")
+    -- mixed-case clause keywords
+    local m = ok_ast('TaBlE x FrOm "b" WhErE a = 1 SoRt x LiMiT 3')
+    H.eq(m.kind, "table")
+    H.eq(m.limit, 3)
+  end)
+
   H.it("parses multi-key SORT with default ASC", function()
     local ast = ok_ast("TABLE x SORT file.name, priority DESC")
     H.eq(#ast.sort, 2)

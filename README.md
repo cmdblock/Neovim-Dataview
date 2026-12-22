@@ -201,7 +201,8 @@ dv.table(
 - **DQL 支持**：`TABLE [WITHOUT HEADINGS]`（列名可省略，裸 `TABLE` 默认单列
   文件链接）、`LIST`、`FROM "folder"` /
   `FROM this.file.folder` / `FROM ""`、`WHERE`（`=` `!=` `>` `<` `>=` `<=`
-  `AND` `OR` `NOT` 括号、`contains()`）、多键 `SORT ... ASC|DESC`、`LIMIT n`。
+  `AND` `OR` `NOT` 括号、`contains()`，含 Dataview 别名 `==`/`&&`/`||`/`!`，
+  关键字大小写不敏感）、多键 `SORT ... ASC|DESC`、`LIMIT n`。
   `file.link` 以 Obsidian 双链格式 `[[文件名]]` 显示（`<CR>` 仍可跳转到源文件）。
   `GROUP BY` / `FLATTEN` / `TASK` / `FROM #tag` / 其它函数 → 解析错误
   `unsupported in nvim-dataview v1: <token>`。
@@ -225,7 +226,7 @@ size,ctime,mtime,tags,links,tasks}`；日期标记转 luxon `DateTime`、时长�
 在仓库根目录执行：
 
 ```sh
-# Lua 单元测试（71 个）
+# Lua 单元测试（73 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
 
 # Node 运行时单元测试（77 个）——需先安装依赖
@@ -243,8 +244,8 @@ nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 # bash:        NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 ```
 
-预期输出：`lua tests: 71 passed, 0 failed`、`ℹ pass 77` / `ℹ fail 0`、
-`selftest OK`、`lua tests: 15 passed`（含性能为 21 passed）。
+预期输出：`lua tests: 73 passed, 0 failed`、`ℹ pass 77` / `ℹ fail 0`、
+`selftest OK`、`lua tests: 16 passed`（含性能为 22 passed）。
 
 ## 架构
 

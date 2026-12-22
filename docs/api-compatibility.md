@@ -31,8 +31,9 @@
 | `FROM #tag` | Unsupported | `#` 记号在 FROM 位置直接报 `unsupported in nvim-dataview v1: #tag` | P:383-395 |
 | `FROM "a" AND "b"` / `OR` / `-"folder"` / `[[link]]` 等组合源 | Unsupported | 只接受单个字符串或单个点分路径，其余报错 | P:377-395, P:430-431 |
 | `WHERE <expr>` | Compatible | 仅一个 WHERE 子句（重复 → 报错） | P:396-401 |
-| 比较运算 `=` `!=` `>` `<` `>=` `<=` | Compatible | 数值按值、字符串按字典序、日期标记按 `value`（ISO 串）比较、布尔仅支持 `=`/`!=`、表按深比较；**类型不匹配一律 false（无隐式转换）**；`null = null` 为 true，其余涉及 `null` 的比较均为 false（含 `null != x`） | E:46-94 |
-| 逻辑 `AND` `OR` `NOT` 与括号 | Compatible | 优先级 `NOT` > `AND` > `OR`；真值规则：`nil`/`false`/`null` 为假，其余为真 | P:214-279, E:99-104, E:200-211 |
+| 比较运算 `=` `!=` `>` `<` `>=` `<=` | Compatible | `==` 是 `=` 的 Dataview 别名；数值按值、字符串按字典序、日期标记按 `value`（ISO 串）比较、布尔仅支持 `=`/`!=`、表按深比较；**类型不匹配一律 false（无隐式转换）**；`null = null` 为 true，其余涉及 `null` 的比较均为 false（含 `null != x`） | E:46-94, P:250-268 |
+| 逻辑 `AND` `OR` `NOT` 与括号 | Compatible | Dataview 别名：`&&` = `AND`、`||` = `OR`、`!` = `NOT`（如 `!contains(...)`）；优先级 `NOT` > `AND` > `OR`；真值规则：`nil`/`false`/`null` 为假，其余为真 | P:214-279, E:99-104, E:200-211 |
+| 关键字大小写 | Compatible | 与 Dataview 一致不敏感：`table`/`TABLE`/`From`/`and` 均可（规范化为大写匹配） | P:117-135 |
 | `contains(haystack, needle)` | Compatible | 字符串子串（字面匹配）或数组包含（逐项按 `=` 比较）；其它组合为 false；必须恰好 2 个参数 | P:293-307, E:111-127 |
 | 其它函数（`date()`、`link()`、`startswith()`、`choice()` 等） | Unsupported | 非 `contains` 的调用报 `unsupported in nvim-dataview v1: <name>` | P:296-298 |
 | 字面量：字符串（单/双引号，`\n` `\t` `\\` 转义）、数字（整数/小数/负数）、`true`/`false`/`null`（大小写不敏感） | Compatible | 未闭合字符串 → `unterminated string` 错误 | P:27-34, P:68-100, P:101-116, P:266-291 |

@@ -126,20 +126,30 @@ local function tokenize(code)
         end
       end
       local text = code:sub(start, i - 1)
-      local typ = KEYWORDS[text] and "keyword" or "name"
+      -- Dataview keywords are case-insensitive (`table` == `TABLE`); store the
+      -- canonical uppercase form so downstream keyword checks stay unchanged.
+      local upper = text:upper()
+      local typ = KEYWORDS[upper] and "keyword" or "name"
+      if typ == "keyword" then
+        text = upper
+      end
       push({ type = typ, text = text, line = line, s = start, e = i - 1 })
     elseif code:sub(i, i + 1) == ">="
       or code:sub(i, i + 1) == "<="
       or code:sub(i, i + 1) == "!="
+      or code:sub(i, i + 1) == "=="
+      or code:sub(i, i + 1) == "&&"
+      or code:sub(i, i + 1) == "||"
       or c == "="
       or c == ">"
       or c == "<"
+      or c == "!"
       or c == "("
       or c == ")"
       or c == "," then
       local two = code:sub(i, i + 1)
       local text
-      if two == ">=" or two == "<=" or two == "!=" then
+      if two == ">=" or two == "<=" or two == "!=" or two == "==" or two == "&&" or two == "||" then
         text = two
       else
         text = c
@@ -213,7 +223,7 @@ end
 ---@return table node
 function parser:parse_or()
   local node = self:parse_and()
-  while self:at("keyword", "OR") do
+  while self:at("keyword", "OR") or self:at("op", "||") do
     self:advance()
     node = { kind = "binary", op = "or", left = node, right = self:parse_and() }
   end
@@ -223,7 +233,7 @@ end
 ---@return table node
 function parser:parse_and()
   local node = self:parse_not()
-  while self:at("keyword", "AND") do
+  while self:at("keyword", "AND") or self:at("op", "&&") do
     self:advance()
     node = { kind = "binary", op = "and", left = node, right = self:parse_not() }
   end
@@ -232,7 +242,7 @@ end
 
 ---@return table node
 function parser:parse_not()
-  if self:at("keyword", "NOT") then
+  if self:at("keyword", "NOT") or self:at("op", "!") then
     self:advance()
     return { kind = "unary", op = "not", expr = self:parse_not() }
   end
@@ -241,6 +251,7 @@ end
 
 local COMPARISON_OPS = {
   ["="] = true,
+  ["=="] = true,
   ["!="] = true,
   [">"] = true,
   ["<"] = true,
@@ -255,7 +266,9 @@ function parser:parse_comparison()
   if t.type == "op" and COMPARISON_OPS[t.text] then
     self:advance()
     local right = self:parse_primary()
-    return { kind = "binary", op = t.text, left = left, right = right }
+    -- Dataview alias: `==` behaves exactly like `=`
+    local op = t.text == "==" and "=" or t.text
+    return { kind = "binary", op = op, left = left, right = right }
   end
   return left
 end
@@ -350,7 +363,7 @@ function M.parse(code)
       local starts_expr = t.type == "string"
         or t.type == "number"
         or (t.type == "name")
-        or (t.type == "op" and t.text == "(")
+        or (t.type == "op" and (t.text == "(" or t.text == "!"))
         or (t.type == "keyword" and t.text == "NOT")
       if starts_expr then
         local start_tok = p:peek()
@@ -371,7 +384,7 @@ function M.parse(code)
       local starts_expr = t.type == "string"
         or t.type == "number"
         or (t.type == "name")
-        or (t.type == "op" and t.text == "(")
+        or (t.type == "op" and (t.text == "(" or t.text == "!"))
         or (t.type == "keyword" and t.text == "NOT")
       if starts_expr then
         local start_tok = p:peek()
