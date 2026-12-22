@@ -99,6 +99,7 @@ target 并去掉 `#heading`；Markdown 链接取文件名去 `.md`，跳过 `htt
 
 | 方法 | 等级 | 备注 | 证据 |
 | --- | --- | --- | --- |
+| **隐式字段映射** `arr.field` | Compatible | Obsidian 语义：`dv.pages().file.name` 等对每个元素取 `field` 并返回 DataArray（可继续链式，如 `.file.link.join(" | ")`）；仅当**至少一个元素真实拥有该属性**时才映射，否则返回 `undefined`（避免鸭子类型探测被误映射）；数组自身属性/方法优先 | data-array.js:dataArrayGet |
 | `where(fn)` | Compatible | `fn(value, index)` 同 `Array.prototype.filter` | data-array.js:124-126 |
 | `filter(fn)` / `map(fn)` / `flatMap(fn)` / `slice(a, b)` / `find(fn)` / `includes(x)` / `indexOf(x)` / `reduce(fn, init)` / `some` / `every` / `join(sep)` / `forEach` / `at` 等 | Compatible | 继承自 `Array.prototype`（`ArraySpeciesCreate` 使返回数组的方法得到 `DataArray`） | data-array.js:118 |
 | `sort(fn?, order?)` | Compatible | **非破坏性**（返回新 `DataArray`）。`fn.length >= 2` → 比较器；否则视为键函数（键用内置 `compareValues`）；省略 `fn` → 元素直接比较。`order` 仅 `"asc"`（默认）/`"desc"`，其它 → `RangeError`。**稳定排序**；`null`/`undefined` 恒排最后（`desc` 亦然）。混排规则：双方 DateTime/Date 按时间戳，双方 number/string/boolean 按自然序，其余按类型秩 `DateTime/Date(0) < number(1) < string(2) < boolean(3) < 其它(4)`，同秩按字符串比较 | data-array.js:7-18, 30-60, 135-166 |
@@ -125,7 +126,7 @@ target 并去掉 `#heading`；Markdown 链接取文件名去 `.md`，跳过 `htt
 | `file.tags` | Compatible | 字符串数组：frontmatter `tags` + 正文 `#tag` 合并去重 | `core/index.lua:214-227`, file.js:37 |
 | `file.links` | **Partial** | 字符串数组（目标名），不是 Link 对象；`file.links[0].path` 不可用 | `core/index.lua:137-173`, file.js:38 |
 | `file.tasks` | Compatible | 元素 `{text, completed, path, line}`；`dv.taskList` 使用同一结构 | `core/index.lua:174-184`, tasks.js:21-23 |
-| `file.link` | Unsupported（JS） | 仅 DQL 提供（→ Link 单元）；JS 页面视图中不存在该属性（`undefined`） | E:144-154, file.js:29-40 |
+| `file.link` | Compatible | 页面视图上的 Link 对象：`path`/`display` 属性，`toString()` → `[[name]]`（`join()` 输出双链文本），序列化为 Link Cell；DQL 中同样可用 | pages.js:ingestPage, E:144-154 |
 | `file.etags` / `file.inlinks` / `file.outlinks` / `file.starred` / `file.frontmatter` | Unsupported | 不提供（`undefined`） | file.js:29-40 |
 | 日期字段 → luxon `DateTime` | Compatible | `{type:"date"}` 标记递归转换（含数组/嵌套对象）；非法值原样保留并 stderr 警告 | pages.js:89-125 |
 | 时长字段 → luxon `Duration` | Compatible | `{type:"duration"}` 标记递归转换 | pages.js:108-119 |
@@ -141,6 +142,7 @@ target 并去掉 `#heading`；Markdown 链接取文件名去 `.md`，跳过 `htt
 | 项 | 等级 | 备注 |
 | --- | --- | --- |
 | 顶层 `await` | Compatible | 脚本按异步函数体执行（`vm.runInNewContext` 支持顶层 await） |
+| `this.app.workspace.getActiveFile()` | **Partial** | Obsidian 兼容 shim：返回当前查询源文件的最小描述 `{ path: <vault 相对路径> }`（无当前文件 → null）；**仅此一个方法**，其余 Obsidian API（vault/metadataCache/…）一律不存在 |
 | `console.log/info/debug/warn/error/dir/table/trace` | Partial | 全部转发到运行时 stderr（前缀 `[nvim-dataview]`），不进入结果窗口；`:DataviewInfo` 的 `last stderr` 可见最近一行 |
 | `setTimeout`/`clearTimeout`/`setInterval`/`clearInterval`/`queueMicrotask` | Compatible | 注入到 vm 上下文 |
 | `TextEncoder` / `TextDecoder` | Compatible | 注入 |

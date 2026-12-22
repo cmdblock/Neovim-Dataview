@@ -113,9 +113,58 @@ function getPath(obj, path) {
 }
 
 /**
+ * 隐式字段映射的 get 陷阱（Obsidian 语义：`arr.field` 映射访问到每个元素，
+ * 如 `dv.pages().file.link` → 每页链接的 DataArray）。
+ * 跳过清单：已存在属性直接返回；`then`（Promise 探测）、`toJSON`、
+ * `inspect` 等必须保持 undefined，避免破坏 await/JSON 语义。
+ */
+const IMPLICIT_MAP_SKIP = new Set(["then", "toJSON", "inspect", "constructor", "prototype"]);
+
+/**
+ * @param {any} target
+ * @param {any} prop
+ * @param {any} receiver
+ */
+function dataArrayGet(target, prop, receiver) {
+  if (typeof prop === "symbol" || IMPLICIT_MAP_SKIP.has(prop)) {
+    return Reflect.get(target, prop, receiver);
+  }
+  const existing = Reflect.get(target, prop, receiver);
+  if (existing !== undefined || prop in target) {
+    // 已存在属性直接返回——包括值为 undefined 的索引（join/迭代会访问它们，
+    // 若按“不存在”处理会映射出 DataArray，再经 toString→join 无限递归）。
+    return existing;
+  }
+  // 隐式字段映射：仅当至少一个元素真实拥有该属性时才映射；否则返回 undefined
+  // （避免库的鸭子类型探测如 isLuxonDateTime 被误映射成非空 DataArray）。
+  let found = false;
+  for (const item of target) {
+    if (item != null && (typeof item === "object" || typeof item === "function") && prop in item) {
+      found = true;
+      break;
+    }
+  }
+  if (!found) {
+    return undefined;
+  }
+  return DataArray.from(target, (item) =>
+    item != null && (typeof item === "object" || typeof item === "function") ? item[prop] : undefined,
+  );
+}
+
+/** @type {ProxyHandler<any>} */
+const DATA_ARRAY_HANDLER = { get: dataArrayGet };
+
+/**
  * Dataview DataArray。
  */
 export class DataArray extends Array {
+  constructor(...args) {
+    super(...args);
+    // Proxy 只拦截 get；内部槽位、instanceof、Array.isArray、species 均不受影响。
+    return new Proxy(this, DATA_ARRAY_HANDLER);
+  }
+
   /**
    * 过滤（where 为同义词）。
    * @param {(value: any, index: number) => any} fn

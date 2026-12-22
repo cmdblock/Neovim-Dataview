@@ -311,6 +311,11 @@ export function createDv(ctx) {
         embed: !!embed,
       };
       Object.defineProperty(obj, LINK_MARK, { value: true, enumerable: false });
+      // Obsidian Link 语义：toString 返回 [[name]]（join/模板串输出双链文本）。
+      Object.defineProperty(obj, "toString", {
+        value: () => `[[${obj.display}]]`,
+        enumerable: false,
+      });
       return obj;
     },
 

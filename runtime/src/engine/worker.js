@@ -42,9 +42,13 @@ async function run() {
   const current = rawCurrent && typeof rawCurrent === "object" && !Array.isArray(rawCurrent)
     ? ingestPage(rawCurrent, lux)
     : null;
+  const currentFile =
+    request.context && typeof request.context === "object" && typeof request.context.current_file === "string"
+      ? request.context.current_file
+      : null;
 
-  const { dv, collector } = createExecutionContext({ pages, current, lux });
-  const context = buildSandboxContext(dv);
+  const { dv, collector, app } = createExecutionContext({ pages, current, lux, currentFile });
+  const context = buildSandboxContext(dv, app);
 
   const code = typeof request.code === "string" ? request.code : "";
   const wrapped = WRAPPER_HEAD + code + WRAPPER_TAIL;

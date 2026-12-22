@@ -166,3 +166,21 @@ dv.table(["当前", "任务数"], [[dv.current().file.name, dv.current().file.ta
   assert.equal(resp.success, true, JSON.stringify(resp.errors));
   assert.deepEqual(resp.result.rows, [["math", 1]]);
 });
+
+test("this.app.workspace.getActiveFile()：返回当前查询源文件（Partial shim）", async () => {
+  client.send(execRequest("app-1", `
+const f = this.app.workspace.getActiveFile();
+dv.paragraph(f ? f.path : "null")
+`, {}));
+  const resp = await client.waitFor("app-1");
+  assert.equal(resp.success, true, JSON.stringify(resp.errors));
+  assert.deepEqual(resp.result, { type: "paragraph", text: "10-Work/index.md" });
+  // current_file 为 null 时返回 null（无当前文件）
+  client.send(execRequest("app-2", `
+const f = this.app.workspace.getActiveFile();
+dv.paragraph(f === null ? "null" : "has")
+`, { context: { vault_root: "D:/notes", current_file: null } }));
+  const resp2 = await client.waitFor("app-2");
+  assert.equal(resp2.success, true, JSON.stringify(resp2.errors));
+  assert.deepEqual(resp2.result, { type: "paragraph", text: "null" });
+});

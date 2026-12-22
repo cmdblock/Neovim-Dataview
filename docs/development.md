@@ -39,7 +39,7 @@ Neovim-Dataview/
     ├── harness.lua          自定义零依赖 Lua 测试框架
     ├── run.lua              Lua 单元测试入口
     ├── lua/                 8 个 spec（77 用例）
-    ├── node/                node:test 测试（78 用例）+ runtime-client.js 辅助
+    ├── node/                node:test 测试（81 用例）+ runtime-client.js 辅助
     └── integration/         端到端测试（A–D + E 性能）：run.lua, vault_gen.lua, *.test.lua
 ```
 
@@ -74,9 +74,9 @@ npm install --prefix runtime
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
 # 预期: lua tests: 77 passed, 0 failed, 77 total   （退出码 0）
 
-# 2) Node 运行时单元测试（78 用例）
+# 2) Node 运行时单元测试（81 用例）
 node --test tests/node
-# 预期: ℹ tests 78 / ℹ pass 78 / ℹ fail 0          （退出码 0）
+# 预期: ℹ tests 81 / ℹ pass 81 / ℹ fail 0          （退出码 0）
 
 # 3) 运行时自测
 node runtime/selftest.js
@@ -84,14 +84,14 @@ node runtime/selftest.js
 
 # 4) 端到端集成测试（真实 Neovim + 真实 Node 子进程 + 浮窗）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
-# 预期: lua tests: 19 passed, 0 failed, 19 total     （退出码 0）
+# 预期: lua tests: 20 passed, 0 failed, 20 total     （退出码 0）
 
 # 5) 集成测试 + 性能（测试 E：1000 个含中文路径的 .md 文件）
 #    PowerShell:
 $env:NVIM_DV_PERF="1"; nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 #    bash:
 NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
-# 预期: lua tests: 25 passed, 0 failed, 25 total     （退出码 0）
+# 预期: lua tests: 26 passed, 0 failed, 26 total     （退出码 0）
 ```
 
 集成测试的环境变量开关：
@@ -127,7 +127,7 @@ NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integra
 unavailable 即时失败、`setup()` 重置、握手超时杀进程——最后一项按
 `vim.fn.executable("node")` 门控，其余不依赖 Node）。
 
-### 4.2 Node 单元测试（`tests/node/`，78 用例）
+### 4.2 Node 单元测试（`tests/node/`，81 用例）
 
 `api.test.js`、`data-array.test.js`、`executor.test.js`、`luxon-fallback.test.js`、
 `protocol.test.js`、`serialize.test.js`（`runtime-client.js` 与 `fixtures.js` 为辅助）。
@@ -185,7 +185,7 @@ string；现 Node 接受 string 或 null，其它类型仍报 `ProtocolError`。
 | `dv.taskList(hide)` | 参数是 `hide` 布尔，只收集当前页任务（非 Obsidian 的 `(tasks, groupByFile)` 签名） | `runtime/src/dataview/api.js:272-284` |
 | `dv.date(input, fmt)` | 给定 `fmt` 时返回格式化字符串而非 DateTime | `api.js:322` |
 | `dv.el` | 仅文本化（块级→paragraph，其余→span），`opts` 忽略 | `api.js:255-266` |
-| `file.link` | 仅 DQL 特殊单元；DataviewJS 页面视图无此属性 | `dql/evaluator.lua:144-154`, `dataview/file.js:29-40` |
+| `file.link` | 现在 JS 页面视图也有（Link 对象，`toString()` → `[[name]]`）；`this.app` 仅提供 `workspace.getActiveFile()` shim | `runtime/src/dataview/pages.js`, `engine/context.js` |
 | `file.links` | 字符串数组（DQL 与 JS 一致），不是 Link 对象 | `core/index.lua:137-173` |
 | `index.rebuild()` | 先 `cache.clear()` 再全量解析（`:DataviewReindex` 语义）；缓存复用路径是 `clear()` + `build_once()` | `core/index.lua:313-316` |
 | `vim.uv.now()` | 本机 Windows 构建同步循环内不前进；测试计时统一用 `vim.uv.hrtime()` | `tests/integration/perf.test.lua` |

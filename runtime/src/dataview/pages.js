@@ -61,6 +61,14 @@ export function ingestPage(raw, lux) {
   // file / id 权威（平铺顺序：fields 在前，file/id 覆盖同名键）。
   view.file = file;
   view.id = id || file.path;
+  // Obsidian 隐式字段 file.link：Link 对象（toString → [[name]]，序列化 → Link Cell）。
+  const fileLink = { path: view.id, display: file.name, embed: false };
+  Object.defineProperty(fileLink, LINK_MARK, { value: true, enumerable: false });
+  Object.defineProperty(fileLink, "toString", {
+    value: () => `[[${fileLink.display}]]`,
+    enumerable: false,
+  });
+  file.link = fileLink;
   Object.defineProperty(view, PAGE_MARK, { value: true, enumerable: false, configurable: false });
   return view;
 }

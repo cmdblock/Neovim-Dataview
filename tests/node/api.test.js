@@ -283,6 +283,18 @@ test("dv.fileLink：构造 Link（序列化为 link Cell，默认显示名去 .m
   assert.throws(() => dv.fileLink("a", false, 42), TypeError, "display 非字符串应 TypeError");
 });
 
+test("页面视图 file.link：Link 对象（path/display/toString → [[name]]）", () => {
+  const { pages } = makeDv();
+  const math = pages.find((p) => p.id === "10-Work/math.md");
+  assert.equal(math.file.link.path, "10-Work/math.md");
+  assert.equal(math.file.link.display, "math");
+  assert.equal(String(math.file.link), "[[math]]");
+  assert.equal(math.file.link.toString(), "[[math]]");
+  const { dv, result } = makeDv();
+  dv.list([math.file.link]);
+  assert.deepEqual(result().items, [{ type: "link", path: "10-Work/math.md", display: "math" }]);
+});
+
 test("多输出块 → document；0 块 → 空 list", () => {
   const empty = makeDv();
   assert.deepEqual(empty.result(), { type: "list", items: [] });

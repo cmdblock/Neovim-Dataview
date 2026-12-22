@@ -207,6 +207,47 @@ for (let group of sortedGroups) {
     vim.api.nvim_set_current_win(orig)
   end)
 
+  H.it("user regression: MOC script with this.app + DataArray.file.link", function()
+    G.write(dir .. "/60-todo/MOC/A 笔记.md", "# A\n")
+    G.write(dir .. "/60-todo/MOC/B 笔记.md", "# B\n")
+    local index = require("dataview.core.index")
+    index.reset()
+    index.build_once()
+    local file = dir .. "/60-todo/MOC/MOC.md"
+    G.write(file, [[```dataviewjs
+// 获取当前活动的文件
+let activeFile = this.app.workspace.getActiveFile();
+// 获取当前文件的路径
+let activeFilePath = activeFile.path;
+// 获取当前文件夹的路径
+let activeFolderPath = activeFilePath.substring(0, activeFilePath.lastIndexOf('/'));
+
+// 排除当前文件
+dv.paragraph('<center><sub>📁MOC</sub><center>')
+dv.span("<sub>" + dv.pages(`"${activeFolderPath}"`)
+    .sort()
+    .where(f => f.file.path !== activeFilePath) // 用完整的路径比较，确保排除当前文件
+    .sort(k => k.file.name, 'asc')
+    .file.link.join(" <sup><sub>  | </sub></sup>"));
+dv.span("<br><br>");
+```
+]])
+    orig = G.run_block(file, "dataviewjs", 1)
+    G.wait_for(function()
+      local w, b = G.result_win()
+      return b ~= nil and G.has(b, "MOC")
+    end, 30000)
+    local win, buf = G.result_win()
+    local full = table.concat(G.lines(buf), "\n")
+    H.ok(full:find("📁MOC", 1, true), "MOC marker rendered")
+    H.ok(full:find("%[%[A 笔记%]%]"), "wikilink to A 笔记")
+    H.ok(full:find("%[%[B 笔记%]%]"), "wikilink to B 笔记")
+    H.ok(not full:find("%[%[MOC%]%]"), "current file must be excluded")
+    H.ok(not full:find("undefined", 1, true), "no TypeError artifacts")
+    vim.api.nvim_win_close(win, true)
+    vim.api.nvim_set_current_win(orig)
+  end)
+
   H.it("hard timeout kills the worker loop, runtime recovers", function()
     require("dataview").setup({
       vault_root = dir,

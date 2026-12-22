@@ -178,3 +178,23 @@ test("综合链式：where → sort → map → array", () => {
     .array();
   assert.deepEqual(out, ["b", "a"]);
 });
+
+test("隐式字段映射：arr.field 逐元素映射（Obsidian 语义），可链式", () => {
+  const pages = DataArray.from([
+    { file: { name: "a", link: { toString: () => "[[a]]" } } },
+    { file: { name: "b", link: { toString: () => "[[b]]" } } },
+  ]);
+  const names = pages.file.name;
+  assert.ok(names instanceof DataArray);
+  assert.deepEqual(Array.from(names), ["a", "b"]);
+  // DataArray.file.link.join() → Obsidian MOC 脚本的常见写法
+  const joined = pages.file.link.join(", ");
+  assert.equal(joined, "[[a]], [[b]]");
+  // 已有属性/方法不受影响；then/toJSON 保持 undefined（await/JSON 语义）
+  assert.equal(pages.length, 2);
+  assert.equal(typeof pages.map, "function");
+  assert.equal(pages.then, undefined);
+  assert.equal(pages.toJSON, undefined);
+  // 映射结果仍是 DataArray，可继续链式
+  assert.ok(pages.file instanceof DataArray);
+});
