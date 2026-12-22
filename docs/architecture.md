@@ -69,7 +69,7 @@ NDJSON 消息格式）以 [`docs/protocol.md`](protocol.md) 为唯一权威。
 | `renderer/init.lua` | Result → 行数组 + 高亮 + jumpmap（按 `type` 分派；`document` 递归拼接各块；`error` 渲染错误文本） |
 | `renderer/table.lua` | 表格盒线渲染、`strdisplaywidth` 列宽（CJK 双宽）、表头高亮、每行 jumpmap（优先 `source_paths`，否则首个 link/task 单元） |
 | `renderer/list.lua` / `renderer/task.lua` / `renderer/text.lua` | 列表、任务列表、header/paragraph/span/error 文本渲染；协议 Cell → 显示文本（date/duration/link/task/json/数组） |
-| `ui/window.lua` | 浮窗：`nofile` 暂存缓冲区（`filetype=dataview`）、居中几何（宽度比例+上限，高度自适应）、复用已开窗口、`relocate()`、`toggle()`、jumpmap 存入 `b:dataview_jumpmap`、`last_result/last_meta` |
+| `ui/window.lua` | 浮窗：`nofile` 暂存缓冲区（`filetype=markdown` + `b:dataview_result` 标记——用户 markdown 键位/高亮在结果窗口内可用）、居中几何（宽度比例+上限，高度自适应）、复用已开窗口、`relocate()`、`toggle()`、jumpmap 存入 `b:dataview_jumpmap`、`last_result/last_meta` |
 | `ui/keymaps.lua` | 结果缓冲区的 buffer-local 键位（`q`/`<Esc>`/`r`/`gg`/`G`/`<CR>`）；`<CR>` 跳转逻辑（复用窗口 → 已有缓冲区 → `:edit`，缺失文件警告） |
 | `ui/highlights.lua` | 定义 `DataviewTableHeader`、`DataviewDelimiter` 等高亮组 |
 | `vendor/yaml.lua` | vendored 的纯 Lua YAML 解析器（MIT，cvigilv/yaml.nvim），只读 |

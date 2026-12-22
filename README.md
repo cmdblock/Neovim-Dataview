@@ -139,6 +139,10 @@ require("dataview").setup({
 | `<CR>`（`keymaps.open_file`）   | 跳到当前行对应的源文件（优先复用已显示该文件的窗口；缺失文件给出警告） |
 | `gg` / `G`                      | 跳到首行 / 末行                                                        |
 
+结果窗口本身是 **markdown 缓冲区**（`filetype=markdown`，附 `b:dataview_result`
+标记）：你为 markdown 定义的快捷键（例如在 `[[双链]]` 上按 `gd` 打开文件）和
+语法高亮在窗口内同样生效；上表插件自带键位仍优先绑定。
+
 ## 使用
 
 把代码块写进任意 Markdown 笔记，光标放到块内，执行 `:Dataview`。
@@ -230,7 +234,7 @@ nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 ```
 
 预期输出：`lua tests: 69 passed, 0 failed`、`ℹ pass 77` / `ℹ fail 0`、
-`selftest OK`、`lua tests: 14 passed`（含性能为 20 passed）。
+`selftest OK`、`lua tests: 15 passed`（含性能为 21 passed）。
 
 ## 架构
 

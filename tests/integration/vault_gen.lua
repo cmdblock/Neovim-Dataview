@@ -139,7 +139,7 @@ function M.result_win()
     local ok, cfg = pcall(vim.api.nvim_win_get_config, w)
     if ok and cfg.relative ~= "" then
       local buf = vim.api.nvim_win_get_buf(w)
-      if vim.bo[buf].filetype == "dataview" then
+      if vim.b[buf].dataview_result == true then
         return w, buf
       end
     end

@@ -75,6 +75,37 @@ H.describe("integration DQL (test A)", function()
     vim.api.nvim_set_current_win(orig)
   end)
 
+  H.it("result window is markdown so user markdown keymaps (gd) fire", function()
+    -- user scenario: their config maps `gd` on markdown buffers to follow the
+    -- [[wikilink]] under the cursor; the result window must be a markdown
+    -- buffer for that mapping to exist there.
+    local group = vim.api.nvim_create_augroup("dv_it_gd", { clear = true })
+    vim.api.nvim_create_autocmd("FileType", {
+      group = group,
+      pattern = "markdown",
+      callback = function(ev)
+        vim.keymap.set("n", "gd", function()
+          vim.g.dv_gd_fired = "markdown:" .. vim.bo[ev.buf].filetype
+        end, { buffer = ev.buf, nowait = true, silent = true, noremap = true })
+      end,
+    })
+    orig = G.run_block(dir .. "/10-Work/index.md", "dataview", 1)
+    local win, buf = G.result_win()
+    H.eq(vim.bo[buf].filetype, "markdown", "result buffer must be markdown")
+    H.eq(vim.b[buf].dataview_result, true, "result buffer keeps its plugin marker")
+    vim.api.nvim_set_current_win(win)
+    vim.g.dv_gd_fired = nil
+    vim.api.nvim_feedkeys("gd", "x", false)
+    vim.wait(2000, function()
+      return vim.g.dv_gd_fired ~= nil
+    end, 20)
+    H.eq(vim.g.dv_gd_fired, "markdown:markdown", "gd mapping set via FileType markdown fires in the result window")
+    vim.g.dv_gd_fired = nil
+    vim.api.nvim_del_augroup_by_id(group)
+    vim.api.nvim_win_close(win, true)
+    vim.api.nvim_set_current_win(orig)
+  end)
+
   H.it("user regression: bare TABLE over nested Chinese/space folder", function()
     -- exactly the structure a user reported failing with
     -- "unsupported in nvim-dataview v1: FROM"

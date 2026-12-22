@@ -84,14 +84,14 @@ node runtime/selftest.js
 
 # 4) 端到端集成测试（真实 Neovim + 真实 Node 子进程 + 浮窗）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
-# 预期: lua tests: 14 passed, 0 failed, 14 total     （退出码 0）
+# 预期: lua tests: 15 passed, 0 failed, 15 total     （退出码 0）
 
 # 5) 集成测试 + 性能（测试 E：1000 个含中文路径的 .md 文件）
 #    PowerShell:
 $env:NVIM_DV_PERF="1"; nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 #    bash:
 NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
-# 预期: lua tests: 20 passed, 0 failed, 20 total     （退出码 0）
+# 预期: lua tests: 21 passed, 0 failed, 21 total     （退出码 0）
 ```
 
 集成测试的环境变量开关：

@@ -96,7 +96,12 @@ local function ensure_buf()
   vim.bo[buf].buftype = "nofile"
   vim.bo[buf].bufhidden = "wipe"
   vim.bo[buf].swapfile = false
-  vim.bo[buf].filetype = "dataview"
+  -- markdown filetype so the user's markdown keymaps (e.g. `gd` on a
+  -- [[wikilink]]), syntax highlighting and ftplugins work inside the result
+  -- window; `b:dataview_result` marks it for the plugin and tests. Set the
+  -- filetype BEFORE our keymaps so user FileType keymaps yield on conflicts.
+  vim.bo[buf].filetype = "markdown"
+  vim.b[buf].dataview_result = true
   state.buf = buf
   require("dataview.ui.keymaps").apply(buf)
   return buf
