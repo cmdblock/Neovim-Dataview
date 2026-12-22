@@ -128,7 +128,7 @@ require("dataview").setup({
 | `:DataviewRefresh` | 重新运行最近一次查询（保留窗口焦点）                                            |
 | `:DataviewClose`   | 关闭结果窗口                                                                    |
 | `:DataviewToggle`  | 关闭窗口；已关闭时用上次结果重新打开                                            |
-| `:DataviewInfo`    | 显示 vault 根、页数、缓存统计、引擎开关、运行时状态/版本/待处理请求/最近 stderr |
+| `:DataviewInfo`    | 显示 vault 根、页数、缓存统计、引擎开关、索引模式、运行时状态/版本/待处理请求/最近 stderr |
 | `:DataviewReindex` | 清空解析缓存并异步重建索引（每批 50 个文件）                                    |
 
 ## 结果窗口快捷键
@@ -157,6 +157,26 @@ FROM "10-Work"
 WHERE status = "todo" AND priority >= 3
 SORT priority DESC
 LIMIT 10
+```
+````
+
+GROUP BY + 聚合函数（`rows.*` 组内隐式映射、`AS` 中文别名、`WITHOUT ID`、
+小写关键字、`!` 取反）：
+
+````markdown
+```dataview
+table without id
+topic as 主题,
+length(rows) as 数量,
+sum(rows.priority) as 总优先级,
+min(rows.priority) as 最小,
+max(rows.priority) as 最大,
+average(rows.priority) as 平均,
+rows.file.link as 文件
+from "10-Work"
+WHERE !contains(file.name, "00")
+group by topic
+sort topic
 ```
 ````
 
@@ -238,10 +258,10 @@ node --test tests/node
 # 运行时自测（握手 / 执行 / 关闭）
 node runtime/selftest.js
 
-# 端到端集成测试（测试 A–D，真实子进程 + 浮窗，13 个）
+# 端到端集成测试（测试 A–D + 用户场景回归，真实子进程 + 浮窗，18 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 
-# 集成测试 + 性能（测试 E：1000 个含中文路径的 .md 文件，共 19 个）
+# 集成测试 + 性能（测试 E：1000 个含中文路径的 .md 文件，共 24 个）
 # PowerShell:  $env:NVIM_DV_PERF="1"; nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 # bash:        NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 ```
