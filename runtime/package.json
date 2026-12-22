@@ -1,0 +1,13 @@
+{
+  "name": "nvim-dataview-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Node.js runtime (DataviewJS engine) for nvim-dataview",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "luxon": "^3.7.2"
+  }
+}

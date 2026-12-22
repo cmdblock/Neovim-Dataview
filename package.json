@@ -1,0 +1,5 @@
+{
+  "name": "nvim-dataview-workspace",
+  "private": true,
+  "type": "module"
+}

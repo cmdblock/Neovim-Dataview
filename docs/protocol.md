@@ -45,7 +45,7 @@
   "protocol": 1,
   "request_id": "q-17-1",
   "type": "execute_dataviewjs",
-  "context": { "vault_root": "D:/notes", "current_file": "10-Work/index.md" },
+  "context": { "vault_root": "D:/notes", "current_file": "10-Work/index.md" | null },
   "pages":   [ /* Page[]，见 §3 */ ],
   "current":  /* Page | null（当前 buffer 的页面，未保存时由 buffer 现场构建） */,
   "code": "dv.list(dv.pages().map(p => p.file.name).array())",
@@ -168,3 +168,4 @@ DataArray 方法：`where filter map flatMap sort groupBy distinct limit slice f
 
 - `protocol` 固定为整数 1；两侧启动时校验，不符 → ProtocolError。
 - 运行时版本字符串仅用于 `:DataviewInfo` 展示。
+- 修订 2026-12-22：`context.current_file` 允许 `null`（无当前文件场景；集成测试暴露的契约含糊处）。
