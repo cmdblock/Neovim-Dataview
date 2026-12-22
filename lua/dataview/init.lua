@@ -153,6 +153,9 @@ function M.info()
     ("  warnings: %d"):format(stats.warning_count or 0),
     ("  DQL engine: %s"):format(c.engines.dql.enabled and "enabled" or "disabled"),
     ("  DataviewJS engine: %s"):format(c.engines.dataviewjs.enabled and "enabled" or "disabled"),
+    ("  index mode: %s"):format(
+      c.scan.frontmatter_only and "frontmatter-only (body tags/links/tasks not scanned)" or "full"
+    ),
     ("  runtime: %s%s"):format(rs.state, rs.reason and (" (" .. rs.reason .. ")") or ""),
   }
   if rs.state == "ready" then

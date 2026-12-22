@@ -12,6 +12,7 @@ local M = {}
 ---@class DataviewScanConfig
 ---@field exclude string[]
 ---@field extensions string[]
+---@field frontmatter_only boolean only read the file header (≤64 KB) and skip body tag/link/task scanning (for slow/cloud-synced storage)
 
 ---@class DataviewConfig
 ---@field vault_root string|nil absolute vault root (auto-detected when nil)
@@ -56,6 +57,7 @@ function M.defaults()
     scan = {
       exclude = { ".obsidian", ".git", ".trash" },
       extensions = { ".md" },
+      frontmatter_only = false,
     },
     cache = {
       enabled = true,
@@ -173,6 +175,9 @@ local function validate(opts)
           end
         end
       end
+    end
+    if s.frontmatter_only ~= nil and type(s.frontmatter_only) ~= "boolean" then
+      return bad("scan.frontmatter_only", "a boolean")
     end
   end
   if opts.cache ~= nil then

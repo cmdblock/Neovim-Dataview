@@ -111,6 +111,7 @@ target 并去掉 `#heading`；Markdown 链接取文件名去 `.md`，跳过 `htt
 
 | 项 | 等级 | 备注 | 证据 |
 | --- | --- | --- | --- |
+| `scan.frontmatter_only = true`（可选索引模式，默认 false） | **Partial** | 每个文件只读头部 4 KB（frontmatter 未闭合时自动升级读 64 KB，仍超出则字段为空并警告）；只解析 YAML frontmatter，**不扫描**正文 `#tag`/`[[链接]]`/`- [ ]` 任务：`file.tags` 仅 frontmatter、`file.links`/`file.tasks` 为空；当前缓冲区（`this`/`current`）仍全文解析；切换开关会清空解析缓存并重建索引 | `core/index.lua`（`parse_entry`/`build_page`）、`config.lua` |
 | frontmatter 字段平铺在页面顶层（`p.status`） | Compatible | `file` 与 `id` 由运行时权威生成并覆盖同名键 | pages.js:50-62 |
 | `p.id` / `p.file.path` | Compatible | vault 相对路径（正斜杠）；`p.id` 缺省回退 `file.path` | pages.js:47, 60 |
 | `file.name` `file.path` `file.folder` `file.ext` `file.size` | Compatible | 缺失补默认值（`""`/`0`） | file.js:28-34 |

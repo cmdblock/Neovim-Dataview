@@ -15,6 +15,8 @@ local state = {
   gen = 0,
   ---@type string|nil vault root this index was built for (nil = never built)
   vault_root = nil,
+  ---@type boolean|nil scan.frontmatter_only flag the index was built with
+  scan_mode = nil,
   ---@type table<string, table>
   pages = {},
   ---@type string[]
@@ -193,9 +195,11 @@ end
 ---@param lines string[]
 ---@param rel string|nil vault-relative path (nil/"" for unsaved buffers)
 ---@param stat { mtime: integer, ctime: integer, size: integer }|nil
+---@param body_scan boolean|nil false = skip body tag/link/task scanning
+--- (frontmatter_only mode; tags come from frontmatter only)
 ---@return table page
 ---@return string[] warnings
-local function build_page(lines, rel, stat)
+local function build_page(lines, rel, stat, body_scan)
   local fields, warns = frontmatter.extract(lines)
   local body_start = 1
   if lines[1] and lines[1]:match("^%-%-%-%s*$") then
@@ -211,7 +215,10 @@ local function build_page(lines, rel, stat)
       body_start = 2 -- unterminated frontmatter: rest of file treated as body
     end
   end
-  local body_tags, links, tasks = scan_body(lines, body_start)
+  local body_tags, links, tasks = {}, {}, {}
+  if body_scan ~= false then
+    body_tags, links, tasks = scan_body(lines, body_start)
+  end
 
   local tags = {}
   local seen = {}
@@ -244,17 +251,78 @@ local function build_page(lines, rel, stat)
   return { id = path, file = file, fields = fields }, warns
 end
 
+--- frontmatter_only mode: read the first 4 KB (fast on cloud/synced storage
+--- where the small head chunk is cached); escalate to 64 KB only when the
+--- leading `---` block does not close inside the first chunk.
+local FRONTMATTER_FIRST_READ = 4096
+local FRONTMATTER_MAX_READ = 65536
+
+--- Whether the leading `---` block is closed within `lines` (or absent).
+---@param lines string[]
+---@return boolean
+local function frontmatter_closed(lines)
+  if not lines[1] or not lines[1]:match("^%-%-%-%s*$") then
+    return true -- no frontmatter opener: nothing to close
+  end
+  for i = 2, #lines do
+    if lines[i]:match("^%-%-%-%s*$") or lines[i]:match("^%.%.%.%s*$") then
+      return true
+    end
+  end
+  return false
+end
+
+--- Read at most the first `n` bytes of a file (frontmatter_only mode).
+---@param abs string
+---@param n integer
+---@return string|nil data
+---@return string|nil err
+local function read_prefix(abs, n)
+  local fd, open_err = vim.uv.fs_open(abs, "r", 438)
+  if not fd then
+    return nil, tostring(open_err)
+  end
+  local data, read_err = vim.uv.fs_read(fd, n, 0)
+  vim.uv.fs_close(fd)
+  if not data then
+    return nil, tostring(read_err)
+  end
+  return data
+end
+
 --- Read + parse one scanned file.
 ---@param f { rel: string, abs: string, mtime: integer, ctime: integer, size: integer }
 ---@return table|nil page
 ---@return string[] warnings
 local function parse_entry(f)
-  local content, err = vault.read_file(f.abs)
+  local fm_only = cfg.get().scan.frontmatter_only == true
+  local content, err
+  if fm_only then
+    -- frontmatter-only mode: read the small head chunk instead of the whole
+    -- file — a big win on cloud/synced storage where the head is cached but
+    -- larger reads hydrate the entire file. Escalate only when the leading
+    -- frontmatter block does not close inside the first chunk.
+    content, err = read_prefix(f.abs, FRONTMATTER_FIRST_READ)
+    if content then
+      if not frontmatter_closed(vault.split_lines(content)) then
+        content, err = read_prefix(f.abs, FRONTMATTER_MAX_READ)
+      end
+    end
+  else
+    content, err = vault.read_file(f.abs)
+  end
   if not content then
     return nil, { tostring(err) }
   end
   local lines = vault.split_lines(content)
-  local page, warns = build_page(lines, f.rel, f)
+  local page, warns = build_page(lines, f.rel, f, not fm_only)
+  if fm_only and warns then
+    for i, w in ipairs(warns) do
+      if w:find("unterminated block", 1, true) then
+        warns[i] = "frontmatter: exceeds frontmatter_only read limit (64 KB)"
+      end
+    end
+  end
   return page, warns
 end
 
@@ -262,9 +330,10 @@ end
 ---@return { files: integer, parsed: integer, reused: integer, errors: integer } stats
 function M.build_once()
   local root = cfg.vault_root()
-  if state.vault_root ~= nil and state.vault_root ~= root then
-    -- switched to a different vault: the parse cache is keyed by relative
-    -- path only, so it must not leak across vaults
+  local fm_only = cfg.get().scan.frontmatter_only == true
+  if state.vault_root ~= nil and (state.vault_root ~= root or state.scan_mode ~= fm_only) then
+    -- switched to a different vault or index mode: the parse cache is keyed
+    -- by relative path only, so it must not leak across vaults/modes
     cache.clear()
     state.parsed = 0
   end
@@ -305,6 +374,7 @@ function M.build_once()
   state.built = true
   state.building = false
   state.vault_root = root
+  state.scan_mode = fm_only
   return stats
 end
 
@@ -312,7 +382,10 @@ end
 --- first use). Switching vaults (multi-vault setups) transparently rebuilds.
 ---@return table
 function M.ensure()
-  if (state.built or state.building) and cfg.vault_root() == state.vault_root then
+  local fm_only = cfg.get().scan.frontmatter_only == true
+  if (state.built or state.building)
+    and cfg.vault_root() == state.vault_root
+    and state.scan_mode == fm_only then
     return M
   end
   M.build_once()
@@ -325,6 +398,7 @@ function M.rebuild(cb)
   M.clear()
   cache.clear() -- :DataviewReindex explicitly drops the cache
   state.vault_root = cfg.vault_root()
+  state.scan_mode = cfg.get().scan.frontmatter_only == true
   local gen = state.gen
   state.building = true
   local files = vault.scan()
@@ -405,9 +479,10 @@ function M.update(path)
   if not state.built then
     return false
   end
-  if cfg.vault_root() ~= state.vault_root then
-    -- the file belongs to a different vault than the current index; the next
-    -- ensure()/build_once() will rebuild for the active vault
+  if cfg.vault_root() ~= state.vault_root
+    or (cfg.get().scan.frontmatter_only == true) ~= state.scan_mode then
+    -- the file belongs to a different vault or index mode than the current
+    -- index; the next ensure()/build_once() will rebuild for the active one
     return false
   end
   path = normalize_rel(path)
@@ -532,6 +607,7 @@ function M.reset()
   cache.clear()
   state.parsed = 0
   state.vault_root = nil
+  state.scan_mode = nil
 end
 
 ---@return { built: boolean, building: boolean, files: integer, parsed: integer, warnings: { path: string, msg: string }[], cache: table }

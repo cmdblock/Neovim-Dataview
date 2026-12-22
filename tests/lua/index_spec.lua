@@ -225,6 +225,64 @@ H.describe("core.index (temp vault)", function()
     vim.fn.delete(root2, "rf")
   end)
 
+  H.it("frontmatter_only mode reads headers only and skips body scanning", function()
+    local root3 = vim.fn.tempname()
+    vim.fn.mkdir(root3 .. "/A", "p")
+    vim.fn.writefile({
+      "---",
+      "status: todo",
+      "tags: [fm标签]",
+      "---",
+      "# 正文",
+      "#正文标签",
+      "链接 [[other]]",
+      "- [ ] 任务",
+    }, root3 .. "/A/a.md")
+    vim.fn.writefile({ "# 没有frontmatter", "#bodytag", "- [ ] t" }, root3 .. "/plain.md")
+    -- frontmatter larger than the first read chunk must still parse (escalation)
+    local big = { "---" }
+    for i = 1, 3000 do
+      big[#big + 1] = "k" .. i .. ": v" .. i
+    end
+    big[#big + 1] = "status: big"
+    big[#big + 1] = "---"
+    big[#big + 1] = "# 正文"
+    vim.fn.writefile(big, root3 .. "/big.md")
+
+    local bad = config.setup({ vault_root = root3, scan = { frontmatter_only = "yes" } })
+    H.eq(bad.ok, false, "non-boolean frontmatter_only must be rejected")
+
+    config.setup({ vault_root = root3, scan = { frontmatter_only = true } })
+    index.reset()
+    local st = index.build_once()
+    H.eq(st.files, 3)
+
+    local a = index.get_page("A/a.md")
+    H.eq(a.fields.status, "todo")
+    H.eq(a.file.tags, { "fm标签" }, "only frontmatter tags; body tag must be skipped")
+    H.eq(#a.file.links, 0, "body links not scanned in frontmatter_only mode")
+    H.eq(#a.file.tasks, 0, "body tasks not scanned in frontmatter_only mode")
+
+    local bigpage = index.get_page("big.md")
+    H.eq(bigpage.fields.status, "big", "frontmatter beyond the first chunk must still parse")
+    H.eq(#bigpage.file.tasks, 0)
+
+    local plain = index.get_page("plain.md")
+    H.eq(vim.tbl_count(plain.fields), 0, "no frontmatter -> no fields")
+    H.eq(#plain.file.tasks, 0)
+
+    -- flipping back to full mode must invalidate the mode-bound cache
+    config.setup({ vault_root = root3, scan = { frontmatter_only = false } })
+    index.ensure()
+    local a2 = index.get_page("A/a.md")
+    H.ok(vim.tbl_contains(a2.file.tags, "正文标签"), "full mode must rescan body tags")
+    H.eq(#a2.file.tasks, 1)
+
+    config.setup({ vault_root = root })
+    index.reset()
+    vim.fn.delete(root3, "rf")
+  end)
+
   H.it("cleans up the temp vault", function()
     index.reset()
     config.reset()

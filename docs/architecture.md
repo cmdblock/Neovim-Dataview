@@ -138,6 +138,7 @@ NDJSON 消息格式）以 [`docs/protocol.md`](protocol.md) 为唯一权威。
 | `index.rebuild(cb)`（`:DataviewReindex`） | 先 `clear()` + `cache.clear()`（按命令语义显式丢弃缓存），再异步分批全量重建 → 全部重新解析 |
 | 当前 buffer | 每次查询用 `page_from_lines(buf_lines, rel)` 从缓冲区实时内容构建 `this`/`current`，不依赖磁盘版本 |
 | 缓存开关 | `cache.enabled = false` 时 `cache.set` 为空操作（仍统计 hits/misses） |
+| **索引模式** | `scan.frontmatter_only = true`（默认 false）：每个文件只读头部 4 KB 解析 frontmatter、跳过正文扫描（frontmatter 未闭合自动升级读 64 KB）；模式切换与库切换一样会清缓存重建。该模式的 `vault.split_lines` 曾暴露过性能问题——gmatch 分行比 `vim.split`（C 实现）慢约 11 倍，已改为 `vim.split` |
 
 说明：
 

@@ -38,7 +38,7 @@ Neovim-Dataview/
 └── tests/
     ├── harness.lua          自定义零依赖 Lua 测试框架
     ├── run.lua              Lua 单元测试入口
-    ├── lua/                 8 个 spec（70 用例）
+    ├── lua/                 8 个 spec（71 用例）
     ├── node/                node:test 测试（77 用例）+ runtime-client.js 辅助
     └── integration/         端到端测试（A–D + E 性能）：run.lua, vault_gen.lua, *.test.lua
 ```
@@ -70,9 +70,9 @@ npm install --prefix runtime
 ## 3. 验证命令与预期输出
 
 ```sh
-# 1) Lua 单元测试（70 用例）
+# 1) Lua 单元测试（71 用例）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
-# 预期: lua tests: 70 passed, 0 failed, 70 total   （退出码 0）
+# 预期: lua tests: 71 passed, 0 failed, 71 total   （退出码 0）
 
 # 2) Node 运行时单元测试（77 用例）
 node --test tests/node
@@ -118,7 +118,7 @@ NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integra
 
 ## 4. 测试体系
 
-### 4.1 Lua 单元测试（`tests/lua/`，8 个 spec，70 用例）
+### 4.1 Lua 单元测试（`tests/lua/`，8 个 spec，71 用例）
 
 `blocks_spec`、`frontmatter_spec`、`index_spec`、`parser_spec`、`protocol_spec`、
 `query_spec`、`renderer_spec`、`runtime_spec`。入口 `tests/run.lua` 按
@@ -190,6 +190,7 @@ string；现 Node 接受 string 或 null，其它类型仍报 `ProtocolError`。
 | `index.rebuild()` | 先 `cache.clear()` 再全量解析（`:DataviewReindex` 语义）；缓存复用路径是 `clear()` + `build_once()` | `core/index.lua:313-316` |
 | `vim.uv.now()` | 本机 Windows 构建同步循环内不前进；测试计时统一用 `vim.uv.hrtime()` | `tests/integration/perf.test.lua` |
 | `:DataviewInfo` 的 `pending requests` | = 在途请求 + 启动队列；测试里偶尔看到 1 是上一条刷新请求尚未返回（非泄漏） | `init.lua:165-167`, `node/runtime.lua:342-347` |
+| `scan.frontmatter_only` | 可选索引模式（默认关）：只读文件头解析 frontmatter，正文标签/双链/任务不索引（`this`/`current` 仍全文解析）；`:DataviewInfo` 会显示 `index mode` | `config.lua`, `core/index.lua`, `init.lua:info` |
 
 ## 7. 已知限制与技术债
 

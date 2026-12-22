@@ -102,6 +102,7 @@ require("dataview").setup({
   scan = {
     exclude = { ".obsidian", ".git", ".trash" },
     extensions = { ".md" },
+    frontmatter_only = false, -- true = 只读文件头解析 YAML（网盘/慢盘提速，正文标签/双链/任务不索引）
   },
 
   cache = {
@@ -182,6 +183,11 @@ dv.table(
   个 Neovim 会话里换库打开笔记，下次 `:Dataview` 会自动为新库重建索引。
 - `vault_root` 的作用是把插件**固定**在某个库（此时其它库的文件不参与查询）；
   只有你的笔记目录没有 `.obsidian` 时才必须设置它。
+- **慢存储提速（网盘同步目录等）**：`scan.frontmatter_only = true` 时只读每个
+  文件头部 4 KB 解析 YAML frontmatter（超大 frontmatter 自动升级读 64 KB），
+  不再扫描正文 `#标签`/`[[双链]]`/`- [ ]` 任务——`file.tags` 仅剩 frontmatter、
+  `file.links`/`file.tasks` 为空，当前缓冲区（`this`/`current`）仍全文解析。
+  慢盘实测建索引可从 30 秒级降到约 2 秒。
 - 新建/删除文件：在 Neovim 内保存的新 `.md` 文件经 `BufWritePost → update()`
   立即进入索引；**外部工具**创建或删除的文件不会被自动感知，请执行
   `:DataviewReindex` 重建索引。未保存的缓冲区不参与索引（但当前缓冲区自身
@@ -219,7 +225,7 @@ size,ctime,mtime,tags,links,tasks}`；日期标记转 luxon `DateTime`、时长�
 在仓库根目录执行：
 
 ```sh
-# Lua 单元测试（70 个）
+# Lua 单元测试（71 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
 
 # Node 运行时单元测试（77 个）——需先安装依赖
@@ -237,7 +243,7 @@ nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 # bash:        NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 ```
 
-预期输出：`lua tests: 70 passed, 0 failed`、`ℹ pass 77` / `ℹ fail 0`、
+预期输出：`lua tests: 71 passed, 0 failed`、`ℹ pass 77` / `ℹ fail 0`、
 `selftest OK`、`lua tests: 15 passed`（含性能为 21 passed）。
 
 ## 架构
