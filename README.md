@@ -33,11 +33,11 @@ Compatible / Partial / Unsupported matrix.
 
 ## 环境要求
 
-| 组件 | 要求 | 说明 |
-| --- | --- | --- |
-| Neovim | ≥ 0.11（实测 0.12.6） | 需要 `vim.uv`、`vim.json` |
-| Node.js | ≥ 22（实测 v26.13.0） | **仅 DataviewJS 需要**；未安装时 DQL 照常工作 |
-| `runtime/` 依赖 | `luxon ^3.7.2` | 通过 `npm install --prefix runtime` 安装 |
+| 组件            | 要求                  | 说明                                          |
+| --------------- | --------------------- | --------------------------------------------- |
+| Neovim          | ≥ 0.11（实测 0.12.6） | 需要 `vim.uv`、`vim.json`                     |
+| Node.js         | ≥ 22（实测 v26.13.0） | **仅 DataviewJS 需要**；未安装时 DQL 照常工作 |
+| `runtime/` 依赖 | `luxon ^3.7.2`        | 通过 `npm install --prefix runtime` 安装      |
 
 ## 安装
 
@@ -121,23 +121,23 @@ require("dataview").setup({
 
 ## 命令
 
-| 命令 | 作用 |
-| --- | --- |
-| `:Dataview` | 运行光标所在的 `dataview` / `dataviewjs` 代码块 |
-| `:DataviewRefresh` | 重新运行最近一次查询（保留窗口焦点） |
-| `:DataviewClose` | 关闭结果窗口 |
-| `:DataviewToggle` | 关闭窗口；已关闭时用上次结果重新打开 |
-| `:DataviewInfo` | 显示 vault 根、页数、缓存统计、引擎开关、运行时状态/版本/待处理请求/最近 stderr |
-| `:DataviewReindex` | 清空解析缓存并异步重建索引（每批 50 个文件） |
+| 命令               | 作用                                                                            |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `:Dataview`        | 运行光标所在的 `dataview` / `dataviewjs` 代码块                                 |
+| `:DataviewRefresh` | 重新运行最近一次查询（保留窗口焦点）                                            |
+| `:DataviewClose`   | 关闭结果窗口                                                                    |
+| `:DataviewToggle`  | 关闭窗口；已关闭时用上次结果重新打开                                            |
+| `:DataviewInfo`    | 显示 vault 根、页数、缓存统计、引擎开关、运行时状态/版本/待处理请求/最近 stderr |
+| `:DataviewReindex` | 清空解析缓存并异步重建索引（每批 50 个文件）                                    |
 
 ## 结果窗口快捷键
 
-| 键 | 动作 |
-| --- | --- |
-| `q`（`keymaps.close`）/ `<Esc>` | 关闭窗口 |
-| `r`（`keymaps.refresh`） | 重新运行最近一次查询 |
-| `<CR>`（`keymaps.open_file`） | 跳到当前行对应的源文件（优先复用已显示该文件的窗口；缺失文件给出警告） |
-| `gg` / `G` | 跳到首行 / 末行 |
+| 键                              | 动作                                                                   |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| `q`（`keymaps.close`）/ `<Esc>` | 关闭窗口                                                               |
+| `r`（`keymaps.refresh`）        | 重新运行最近一次查询                                                   |
+| `<CR>`（`keymaps.open_file`）   | 跳到当前行对应的源文件（优先复用已显示该文件的窗口；缺失文件给出警告） |
+| `gg` / `G`                      | 跳到首行 / 末行                                                        |
 
 ## 使用
 
@@ -184,18 +184,19 @@ dv.table(
 详细分级（Compatible / Partial / Unsupported）与逐项代码依据见
 [`docs/api-compatibility.md`](docs/api-compatibility.md)。
 
-- **DQL 支持**：`TABLE [WITHOUT HEADINGS]`、`LIST`、`FROM "folder"` /
+- **DQL 支持**：`TABLE [WITHOUT HEADINGS]`（列名可省略，裸 `TABLE` 默认单列
+  文件链接）、`LIST`、`FROM "folder"` /
   `FROM this.file.folder` / `FROM ""`、`WHERE`（`=` `!=` `>` `<` `>=` `<=`
   `AND` `OR` `NOT` 括号、`contains()`）、多键 `SORT ... ASC|DESC`、`LIMIT n`。
   `GROUP BY` / `FLATTEN` / `TASK` / `FROM #tag` / 其它函数 → 解析错误
   `unsupported in nvim-dataview v1: <token>`。
 - **DataviewJS 支持**：`dv.pages/page/current/array/isArray/table/list/header/
-  paragraph/span/taskList/date/duration`，`dv.el` 为 Partial；DataArray 的
+paragraph/span/taskList/date/duration`，`dv.el` 为 Partial；DataArray 的
   `where/filter/map/flatMap/sort/groupBy/distinct/limit/slice/first/last/
-  array/join` 等。其余 `dv.*`（`view`、`query`、`execute`、`io`、`ds` …）
+array/join` 等。其余 `dv.*`（`view`、`query`、`execute`、`io`、`ds` …）
   一律抛 `UnsupportedError`。
 - **Page 数据**：frontmatter 字段平铺在页面顶层；`file.{name,path,folder,ext,
-  size,ctime,mtime,tags,links,tasks}`；日期标记转 luxon `DateTime`、时长标记
+size,ctime,mtime,tags,links,tasks}`；日期标记转 luxon `DateTime`、时长标记
   转 luxon `Duration`。`file.link` 只在 DQL 中可用，JS 页面视图中不存在。
 - **luxon**：优先用 npm 安装的 `luxon`（`:DataviewInfo` 显示 `luxon: npm`）；
   缺失时退化为内置子集（无 IANA 时区、固定长度月/年、`toHuman` 仅英文等）。
@@ -209,7 +210,7 @@ dv.table(
 在仓库根目录执行：
 
 ```sh
-# Lua 单元测试（68 个）
+# Lua 单元测试（69 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
 
 # Node 运行时单元测试（76 个）——需先安装依赖
@@ -227,8 +228,8 @@ nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 # bash:        NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 ```
 
-预期输出：`lua tests: 68 passed, 0 failed`、`ℹ pass 76` / `ℹ fail 0`、
-`selftest OK`、`lua tests: 13 passed`（含性能为 19 passed）。
+预期输出：`lua tests: 69 passed, 0 failed`、`ℹ pass 76` / `ℹ fail 0`、
+`selftest OK`、`lua tests: 14 passed`（含性能为 20 passed）。
 
 ## 架构
 

@@ -38,7 +38,7 @@ Neovim-Dataview/
 └── tests/
     ├── harness.lua          自定义零依赖 Lua 测试框架
     ├── run.lua              Lua 单元测试入口
-    ├── lua/                 8 个 spec（68 用例）
+    ├── lua/                 8 个 spec（69 用例）
     ├── node/                node:test 测试（76 用例）+ runtime-client.js 辅助
     └── integration/         端到端测试（A–D + E 性能）：run.lua, vault_gen.lua, *.test.lua
 ```
@@ -70,9 +70,9 @@ npm install --prefix runtime
 ## 3. 验证命令与预期输出
 
 ```sh
-# 1) Lua 单元测试（68 用例）
+# 1) Lua 单元测试（69 用例）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
-# 预期: lua tests: 68 passed, 0 failed, 68 total   （退出码 0）
+# 预期: lua tests: 69 passed, 0 failed, 69 total   （退出码 0）
 
 # 2) Node 运行时单元测试（76 用例）
 node --test tests/node
@@ -84,14 +84,14 @@ node runtime/selftest.js
 
 # 4) 端到端集成测试（真实 Neovim + 真实 Node 子进程 + 浮窗）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
-# 预期: lua tests: 13 passed, 0 failed, 13 total     （退出码 0）
+# 预期: lua tests: 14 passed, 0 failed, 14 total     （退出码 0）
 
 # 5) 集成测试 + 性能（测试 E：1000 个含中文路径的 .md 文件）
 #    PowerShell:
 $env:NVIM_DV_PERF="1"; nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 #    bash:
 NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
-# 预期: lua tests: 19 passed, 0 failed, 19 total     （退出码 0）
+# 预期: lua tests: 20 passed, 0 failed, 20 total     （退出码 0）
 ```
 
 集成测试的环境变量开关：
@@ -102,23 +102,23 @@ NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integra
 | `NVIM_DV_ONLY=dql\|js\|perf` | 只跑指定子集（调试用） |
 | `NVIM_DV_FILES=N` | 性能测试生成的文件数（默认 1000） |
 
-性能参考值（本机 Windows / Node v26.13.0 / Neovim 0.12.6，1000 文件；两次完整
-运行的实测区间，随机器负载波动）：
+性能参考值（本机 Windows / Node v26.13.0 / Neovim 0.12.6，1000 文件；多次完整
+运行的实测区间，随机器负载波动，预算断言为 30s 冷构建 / 15s 内其余）：
 
 | 场景 | 耗时 |
 | --- | --- |
-| 冷构建（`reset()` + `build_once()`，全量解析） | 408–664 ms |
-| 热重建（`clear()` + `build_once()`，缓存复用 1000/1000） | 106–293 ms |
-| `:DataviewReindex`（清缓存异步分批重建） | 374–639 ms |
-| DQL 查询（全量索引，20 行） | ~3 ms |
-| DataviewJS 全量索引请求（含子进程往返） | 195–305 ms |
+| 冷构建（`reset()` + `build_once()`，全量解析） | 408–1176 ms |
+| 热重建（`clear()` + `build_once()`，缓存复用 1000/1000） | 106–332 ms |
+| `:DataviewReindex`（清缓存异步分批重建） | 374–1070 ms |
+| DQL 查询（全量索引，20 行） | 3–8 ms |
+| DataviewJS 全量索引请求（含子进程往返） | 195–364 ms |
 
 > 计时必须用 `vim.uv.hrtime()`：本机 Windows 构建上 `vim.uv.now()` 在同步循环内
 > 不前进（实测 96 ms 忙循环测得 0），`perf.test.lua` 因此全部用 `hrtime`。
 
 ## 4. 测试体系
 
-### 4.1 Lua 单元测试（`tests/lua/`，8 个 spec，68 用例）
+### 4.1 Lua 单元测试（`tests/lua/`，8 个 spec，69 用例）
 
 `blocks_spec`、`frontmatter_spec`、`index_spec`、`parser_spec`、`protocol_spec`、
 `query_spec`、`renderer_spec`、`runtime_spec`。入口 `tests/run.lua` 按

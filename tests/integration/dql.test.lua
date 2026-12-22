@@ -75,6 +75,66 @@ H.describe("integration DQL (test A)", function()
     vim.api.nvim_set_current_win(orig)
   end)
 
+  H.it("user regression: bare TABLE over nested Chinese/space folder", function()
+    -- exactly the structure a user reported failing with
+    -- "unsupported in nvim-dataview v1: FROM"
+    G.write(dir .. "/10-Work/UP 主/自己视频文案/脚本A.md", "---\nstatus: todo\n---\n# 脚本A\n")
+    G.write(dir .. "/10-Work/UP 主/自己视频文案/脚本B.md", "---\nstatus: doing\n---\n# 脚本B\n")
+    G.write(dir .. "/10-Work/UP 主/自己视频文案/脚本C.md", "---\nstatus: done\n---\n# 脚本C\n")
+    local index = require("dataview.core.index")
+    index.reset()
+    index.build_once()
+    local file = dir .. "/看板.md"
+    G.write(file, [[## todo
+
+```dataview
+TABLE
+FROM "10-Work/UP 主/自己视频文案"
+WHERE status = "todo"
+```
+
+## doing
+
+```dataview
+TABLE
+FROM "10-Work/UP 主/自己视频文案"
+WHERE status = "doing"
+```
+
+## done
+
+```dataview
+TABLE
+FROM "10-Work/UP 主/自己视频文案"
+WHERE status = "done"
+```
+]])
+    orig = G.run_block(file, "dataview", 1)
+    local win, buf = G.result_win()
+    H.ok(G.has(buf, "脚本A"), "todo section shows 脚本A")
+    H.ok(not G.has(buf, "脚本B") and not G.has(buf, "脚本C"), "todo section filters the rest")
+    vim.api.nvim_win_close(win, true)
+    vim.api.nvim_set_current_win(orig)
+    orig = G.run_block(file, "dataview", 2)
+    win, buf = G.result_win()
+    H.ok(G.has(buf, "脚本B"), "doing section shows 脚本B")
+    H.ok(not G.has(buf, "脚本A") and not G.has(buf, "脚本C"))
+    vim.api.nvim_win_close(win, true)
+    vim.api.nvim_set_current_win(orig)
+    orig = G.run_block(file, "dataview", 3)
+    win, buf = G.result_win()
+    H.ok(G.has(buf, "脚本C"), "done section shows 脚本C")
+    H.ok(not G.has(buf, "脚本A") and not G.has(buf, "脚本B"))
+    vim.api.nvim_win_close(win, true)
+    vim.api.nvim_set_current_win(orig)
+    -- the bare TABLE column defaults to file.link; header shows it
+    orig = G.run_block(file, "dataview", 1)
+    local w3, b3 = G.result_win()
+    H.ok(G.has(b3, "file%.link"), "bare TABLE default header is file.link")
+    vim.api.nvim_win_close(w3, true)
+    vim.api.nvim_set_current_win(orig)
+  end)
+
   H.it("unsupported DQL errors explicitly (no silent approximation)", function()
     local q = require("dataview.dql.query")
     local index = require("dataview.core.index")

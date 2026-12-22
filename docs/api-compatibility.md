@@ -22,7 +22,7 @@
 
 | 语法项 | 等级 | 备注 | 证据 |
 | --- | --- | --- | --- |
-| `TABLE expr [, expr ...]` | Compatible | 表头 = 表达式的源码文本（`e.src`）；单元格为协议 Cell（标量 / 数组 / `date`/`link`/`duration`/`task`/`json` 标记） | P:337-355, Q:169-188 |
+| `TABLE [expr [, expr ...]]` | Compatible | 表头 = 表达式的源码文本（`e.src`）；单元格为协议 Cell（标量 / 数组 / `date`/`link`/`duration`/`task`/`json` 标记）。**列名可省略**（裸 `TABLE`）：默认单列 `file.link`（与 Dataview 官方示例 `TABLE FROM ... WHERE ...` 一致） | P:337-355, Q:169-196 |
 | `TABLE WITHOUT HEADINGS` | Compatible | `headers = {}`，表格只渲染数据行与分隔线 | P:340-344, Q:171-175 |
 | `LIST` | Compatible | 无表达式时默认 `file.link` | P:356-370, Q:194-204 |
 | `LIST expr` | Compatible | 单个表达式 | P:358-369 |

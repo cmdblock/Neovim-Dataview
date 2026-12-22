@@ -343,14 +343,25 @@ function M.parse(code)
         without_headings = true
       end
       local exprs = {}
-      local start_tok = p:peek()
-      exprs[1] = p:parse_or()
-      exprs[1].src = code:sub(start_tok.s, p.toks[p.pos - 1].e)
-      while p:accept("op", ",") do
-        start_tok = p:peek()
-        local e = p:parse_or()
-        e.src = code:sub(start_tok.s, p.toks[p.pos - 1].e)
-        exprs[#exprs + 1] = e
+      local t = p:peek()
+      -- bare `TABLE` (no column list) is legal Dataview and defaults to a
+      -- single file.link column; only parse expressions when the next token
+      -- can actually start one (same rule as LIST).
+      local starts_expr = t.type == "string"
+        or t.type == "number"
+        or (t.type == "name")
+        or (t.type == "op" and t.text == "(")
+        or (t.type == "keyword" and t.text == "NOT")
+      if starts_expr then
+        local start_tok = p:peek()
+        exprs[1] = p:parse_or()
+        exprs[1].src = code:sub(start_tok.s, p.toks[p.pos - 1].e)
+        while p:accept("op", ",") do
+          start_tok = p:peek()
+          local e = p:parse_or()
+          e.src = code:sub(start_tok.s, p.toks[p.pos - 1].e)
+          exprs[#exprs + 1] = e
+        end
       end
       head = { kind = "table", exprs = exprs, without_headings = without_headings }
     elseif first.type == "keyword" and first.text == "LIST" then

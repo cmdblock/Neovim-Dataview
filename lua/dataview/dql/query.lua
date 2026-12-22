@@ -167,9 +167,14 @@ end
 ---@param opts table
 ---@return table Result
 local function build_table(ast, pages, opts)
+  local exprs = ast.exprs
+  if #exprs == 0 then
+    -- bare TABLE: default single file.link column (Dataview semantics)
+    exprs = { { kind = "path", path = { "file", "link" }, src = "file.link" } }
+  end
   local headers = {}
   if not ast.without_headings then
-    for _, e in ipairs(ast.exprs) do
+    for _, e in ipairs(exprs) do
       headers[#headers + 1] = e.src or ""
     end
   end
@@ -178,7 +183,7 @@ local function build_table(ast, pages, opts)
   for _, p in ipairs(pages) do
     ctx.page = p
     local row = {}
-    for _, e in ipairs(ast.exprs) do
+    for _, e in ipairs(exprs) do
       row[#row + 1] = to_cell(evaluator.eval(e, ctx))
     end
     rows[#rows + 1] = row
