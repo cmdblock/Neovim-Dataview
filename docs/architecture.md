@@ -131,6 +131,7 @@ NDJSON 消息格式）以 [`docs/protocol.md`](protocol.md) 为唯一权威。
 | 操作 | 行为 |
 | --- | --- |
 | 首次查询 / `index.ensure()` | `state.built == false` → `build_once()`：`vault.scan()` → 对每个文件查 `cache.get(rel)`，`mtime` 与 `size` 都相同则复用 `entry.page`，否则读取+解析并 `cache.set(rel, mtime, size, page, warnings)` |
+| **切换 vault（多库）** | `ensure()` 发现 `cfg.vault_root()` ≠ `state.vault_root` → `build_once()` 为新库重建；重建前 `cache.clear()`（缓存键仅为相对路径，不能跨库复用）并清零计数。`update()` 对"非当前索引所属库"的路径直接忽略，等待下次按库重建 |
 | 保存文件（`BufWritePost`） | `index.update(rel)`：重新 stat + 解析该文件，替换 `state.pages[rel]`、更新 `state.order`（必要时排序）、刷新该路径的 warnings、写入缓存；文件消失 → `remove_file(rel)`（同时清缓存项） |
 | `index.clear()` | 清空页面/顺序/warnings 并 `built=false`，**保留缓存** → 下次 `build_once()` 全量命中缓存（测试 E 验证 1000/1000 复用） |
 | `index.reset()` | `clear()` + `cache.clear()` + 计数归零（测试用，真正冷路径） |

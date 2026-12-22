@@ -38,7 +38,7 @@ Neovim-Dataview/
 └── tests/
     ├── harness.lua          自定义零依赖 Lua 测试框架
     ├── run.lua              Lua 单元测试入口
-    ├── lua/                 8 个 spec（69 用例）
+    ├── lua/                 8 个 spec（70 用例）
     ├── node/                node:test 测试（77 用例）+ runtime-client.js 辅助
     └── integration/         端到端测试（A–D + E 性能）：run.lua, vault_gen.lua, *.test.lua
 ```
@@ -70,9 +70,9 @@ npm install --prefix runtime
 ## 3. 验证命令与预期输出
 
 ```sh
-# 1) Lua 单元测试（69 用例）
+# 1) Lua 单元测试（70 用例）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
-# 预期: lua tests: 69 passed, 0 failed, 69 total   （退出码 0）
+# 预期: lua tests: 70 passed, 0 failed, 70 total   （退出码 0）
 
 # 2) Node 运行时单元测试（77 用例）
 node --test tests/node
@@ -118,7 +118,7 @@ NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integra
 
 ## 4. 测试体系
 
-### 4.1 Lua 单元测试（`tests/lua/`，8 个 spec，69 用例）
+### 4.1 Lua 单元测试（`tests/lua/`，8 个 spec，70 用例）
 
 `blocks_spec`、`frontmatter_spec`、`index_spec`、`parser_spec`、`protocol_spec`、
 `query_spec`、`renderer_spec`、`runtime_spec`。入口 `tests/run.lua` 按

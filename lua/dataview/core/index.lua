@@ -13,6 +13,8 @@ local state = {
   built = false,
   building = false,
   gen = 0,
+  ---@type string|nil vault root this index was built for (nil = never built)
+  vault_root = nil,
   ---@type table<string, table>
   pages = {},
   ---@type string[]
@@ -259,6 +261,13 @@ end
 --- Build the full index synchronously (first-run fast path / tests).
 ---@return { files: integer, parsed: integer, reused: integer, errors: integer } stats
 function M.build_once()
+  local root = cfg.vault_root()
+  if state.vault_root ~= nil and state.vault_root ~= root then
+    -- switched to a different vault: the parse cache is keyed by relative
+    -- path only, so it must not leak across vaults
+    cache.clear()
+    state.parsed = 0
+  end
   local files = vault.scan()
   local pages, order, warnings = {}, {}, {}
   local stats = { files = #files, parsed = 0, reused = 0, errors = 0 }
@@ -295,13 +304,15 @@ function M.build_once()
   state.warnings = warnings
   state.built = true
   state.building = false
+  state.vault_root = root
   return stats
 end
 
---- Ensure the index exists (synchronous fast path on first use).
+--- Ensure the index exists for the ACTIVE vault (synchronous fast path on
+--- first use). Switching vaults (multi-vault setups) transparently rebuilds.
 ---@return table
 function M.ensure()
-  if state.built or state.building then
+  if (state.built or state.building) and cfg.vault_root() == state.vault_root then
     return M
   end
   M.build_once()
@@ -313,6 +324,7 @@ end
 function M.rebuild(cb)
   M.clear()
   cache.clear() -- :DataviewReindex explicitly drops the cache
+  state.vault_root = cfg.vault_root()
   local gen = state.gen
   state.building = true
   local files = vault.scan()
@@ -391,6 +403,11 @@ end
 ---@return boolean changed
 function M.update(path)
   if not state.built then
+    return false
+  end
+  if cfg.vault_root() ~= state.vault_root then
+    -- the file belongs to a different vault than the current index; the next
+    -- ensure()/build_once() will rebuild for the active vault
     return false
   end
   path = normalize_rel(path)
@@ -514,6 +531,7 @@ function M.reset()
   M.clear()
   cache.clear()
   state.parsed = 0
+  state.vault_root = nil
 end
 
 ---@return { built: boolean, building: boolean, files: integer, parsed: integer, warnings: { path: string, msg: string }[], cache: table }

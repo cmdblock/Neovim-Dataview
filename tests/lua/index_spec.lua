@@ -187,6 +187,44 @@ H.describe("core.index (temp vault)", function()
     H.eq(stats.reused, 4)
   end)
 
+  H.it("rebuilds automatically when the vault root changes (multi-vault)", function()
+    -- current state: index built for `root` (4 pages after the deletion test)
+    H.eq(#index.get_pages(), 4)
+
+    local root2 = vim.fn.tempname()
+    vim.fn.mkdir(root2 .. "/B", "p")
+    vim.fn.writefile({ "---", "status: todo", "---", "# vault B" }, root2 .. "/B/b.md")
+
+    config.setup({ vault_root = root2 })
+    index.ensure() -- must detect the switch and rebuild for root2
+    H.eq(#index.get_pages(), 1)
+    H.eq(index.get_pages()[1].file.path, "B/b.md")
+    H.ok(index.get_page("10-Work/math.md") == nil, "old vault pages must be gone")
+    H.eq(cache.count(), 1, "cache must not leak across vaults")
+
+    -- a direct build for the same vault reuses the cache
+    local st = index.build_once()
+    H.eq(st.reused, 1)
+    H.eq(#index.get_pages(), 1)
+
+    -- a save event for the OTHER vault must not pollute this index
+    config.setup({ vault_root = root })
+    local changed = index.update("日记/中文笔记.md")
+    H.eq(changed, false, "update() for a foreign vault must be ignored")
+    H.eq(#index.get_pages(), 1)
+
+    -- switching back does not rebuild (still the same vault)
+    config.setup({ vault_root = root2 })
+    index.ensure()
+    H.eq(#index.get_pages(), 1)
+    H.eq(index.get_page("B/b.md").fields.status, "todo")
+
+    -- restore the fixture vault for the cleanup test
+    config.setup({ vault_root = root })
+    index.reset()
+    vim.fn.delete(root2, "rf")
+  end)
+
   H.it("cleans up the temp vault", function()
     index.reset()
     config.reset()

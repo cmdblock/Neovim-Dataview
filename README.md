@@ -177,7 +177,11 @@ dv.table(
 
 - 插件**只读** vault：扫描 `.md` 文件、解析 frontmatter 与正文里的标签/链接/
   任务，不写任何用户文件（`scan.exclude` 默认排除 `.obsidian`、`.git`、`.trash`）。
-- 若你的 vault 根目录下没有 `.obsidian`，请显式设置 `vault_root`。
+- **多个 Obsidian 库不需要任何配置**：`vault_root` 留空（默认）时，插件按
+  **当前笔记所在的库**自动切换——从文件路径向上找最近的 `.obsidian`；在同一
+  个 Neovim 会话里换库打开笔记，下次 `:Dataview` 会自动为新库重建索引。
+- `vault_root` 的作用是把插件**固定**在某个库（此时其它库的文件不参与查询）；
+  只有你的笔记目录没有 `.obsidian` 时才必须设置它。
 - 新建/删除文件：在 Neovim 内保存的新 `.md` 文件经 `BufWritePost → update()`
   立即进入索引；**外部工具**创建或删除的文件不会被自动感知，请执行
   `:DataviewReindex` 重建索引。未保存的缓冲区不参与索引（但当前缓冲区自身
@@ -215,7 +219,7 @@ size,ctime,mtime,tags,links,tasks}`；日期标记转 luxon `DateTime`、时长�
 在仓库根目录执行：
 
 ```sh
-# Lua 单元测试（69 个）
+# Lua 单元测试（70 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
 
 # Node 运行时单元测试（77 个）——需先安装依赖
@@ -233,7 +237,7 @@ nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 # bash:        NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 ```
 
-预期输出：`lua tests: 69 passed, 0 failed`、`ℹ pass 77` / `ℹ fail 0`、
+预期输出：`lua tests: 70 passed, 0 failed`、`ℹ pass 77` / `ℹ fail 0`、
 `selftest OK`、`lua tests: 15 passed`（含性能为 21 passed）。
 
 ## 架构
