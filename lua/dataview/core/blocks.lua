@@ -55,13 +55,12 @@ function M.fence_ranges(lines)
   return ranges
 end
 
---- Find the dataview/dataviewjs fenced block enclosing `row`.
+--- All dataview/dataviewjs fenced blocks in the buffer (in order).
 ---@param bufnr integer buffer handle
----@param row integer 0-based cursor row
----@return DataviewBlock|nil block nil when the cursor is outside such a block
-function M.find(bufnr, row)
+---@return DataviewBlock[] blocks
+function M.all(bufnr)
   local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
-  local best = nil
+  local out = {}
   local i = 1
   while i <= #lines do
     local ch, len, rest = fence_of(lines[i])
@@ -82,29 +81,56 @@ function M.find(bufnr, row)
       local first = info:match("^(%S+)")
       local lang = first and first:lower() or ""
       if lang == "dataview" or lang == "dataviewjs" then
-        local start0, end0 = i - 1, close - 1
-        if row >= start0 and row <= end0 then
-          if not best or start0 > best.start_row then
-            local body = {}
-            for k = i + 1, (unclosed and #lines or close - 1) do
-              body[#body + 1] = lines[k]
-            end
-            best = {
-              lang = lang,
-              info = info,
-              lines = body,
-              start_row = start0,
-              end_row = end0,
-            }
-          end
+        local body = {}
+        for k = i + 1, (unclosed and #lines or close - 1) do
+          body[#body + 1] = lines[k]
         end
+        out[#out + 1] = {
+          lang = lang,
+          info = info,
+          lines = body,
+          start_row = i - 1,
+          end_row = close - 1,
+        }
       end
       i = close + 1
     else
       i = i + 1
     end
   end
-  return best
+  return out
+end
+
+--- Find the dataview/dataviewjs fenced block enclosing `row`.
+--- Cursor tolerance: the line directly above the opening fence or directly
+--- below the closing fence also selects the block (common cursor placement on
+--- adjacent blank lines); between two blocks the block BELOW the cursor wins.
+---@param bufnr integer buffer handle
+---@param row integer 0-based cursor row
+---@return DataviewBlock|nil block nil when the cursor is outside such a block
+function M.find(bufnr, row)
+  local all = M.all(bufnr)
+  local exact = nil
+  for _, b in ipairs(all) do
+    if row >= b.start_row and row <= b.end_row then
+      if not exact or b.start_row > exact.start_row then
+        exact = b
+      end
+    end
+  end
+  if exact then
+    return exact
+  end
+  -- tolerance: adjacent blank lines above/below a block
+  local above, below = nil, nil
+  for _, b in ipairs(all) do
+    if row == b.start_row - 1 then
+      below = b
+    elseif row == b.end_row + 1 then
+      above = b
+    end
+  end
+  return below or above
 end
 
 return M

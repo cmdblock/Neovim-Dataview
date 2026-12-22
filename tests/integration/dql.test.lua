@@ -51,6 +51,18 @@ H.describe("integration DQL (test A)", function()
     vim.api.nvim_set_current_win(orig)
   end)
 
+  H.it(":Dataview inside the result window re-runs the last query", function()
+    orig = G.run_block(dir .. "/10-Work/index.md", "dataview", 1)
+    local win, buf = G.result_win()
+    H.ok(buf, "float opened")
+    vim.api.nvim_set_current_win(win) -- focus the result window
+    vim.cmd("Dataview") -- must refresh, not warn "no block under cursor"
+    local w2, b2 = G.result_win()
+    H.ok(w2 and G.has(b2, "数学"), "result still rendered after :Dataview inside the float")
+    vim.api.nvim_win_close(w2, true)
+    vim.api.nvim_set_current_win(orig)
+  end)
+
   H.it("Enter-jump opens the mapped source file", function()
     orig = G.run_block(dir .. "/10-Work/index.md", "dataview", 1)
     local win, buf = G.result_win()

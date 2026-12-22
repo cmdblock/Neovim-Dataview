@@ -38,7 +38,7 @@ Neovim-Dataview/
 └── tests/
     ├── harness.lua          自定义零依赖 Lua 测试框架
     ├── run.lua              Lua 单元测试入口
-    ├── lua/                 8 个 spec（77 用例）
+    ├── lua/                 8 个 spec（79 用例）
     ├── node/                node:test 测试（81 用例）+ runtime-client.js 辅助
     └── integration/         端到端测试（A–D + E 性能）：run.lua, vault_gen.lua, *.test.lua
 ```
@@ -70,9 +70,9 @@ npm install --prefix runtime
 ## 3. 验证命令与预期输出
 
 ```sh
-# 1) Lua 单元测试（77 用例）
+# 1) Lua 单元测试（79 用例）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
-# 预期: lua tests: 77 passed, 0 failed, 77 total   （退出码 0）
+# 预期: lua tests: 79 passed, 0 failed, 79 total   （退出码 0）
 
 # 2) Node 运行时单元测试（81 用例）
 node --test tests/node
@@ -84,14 +84,14 @@ node runtime/selftest.js
 
 # 4) 端到端集成测试（真实 Neovim + 真实 Node 子进程 + 浮窗）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
-# 预期: lua tests: 20 passed, 0 failed, 20 total     （退出码 0）
+# 预期: lua tests: 21 passed, 0 failed, 21 total     （退出码 0）
 
 # 5) 集成测试 + 性能（测试 E：1000 个含中文路径的 .md 文件）
 #    PowerShell:
 $env:NVIM_DV_PERF="1"; nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 #    bash:
 NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
-# 预期: lua tests: 26 passed, 0 failed, 26 total     （退出码 0）
+# 预期: lua tests: 27 passed, 0 failed, 27 total     （退出码 0）
 ```
 
 集成测试的环境变量开关：
@@ -118,7 +118,7 @@ NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integra
 
 ## 4. 测试体系
 
-### 4.1 Lua 单元测试（`tests/lua/`，8 个 spec，77 用例）
+### 4.1 Lua 单元测试（`tests/lua/`，8 个 spec，79 用例）
 
 `blocks_spec`、`frontmatter_spec`、`index_spec`、`parser_spec`、`protocol_spec`、
 `query_spec`、`renderer_spec`、`runtime_spec`。入口 `tests/run.lua` 按

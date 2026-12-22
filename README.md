@@ -250,7 +250,7 @@ size,ctime,mtime,cday,mday,tags,links,tasks,link}`（`file.link` 为 Link 对象
 在仓库根目录执行：
 
 ```sh
-# Lua 单元测试（77 个）
+# Lua 单元测试（79 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
 
 # Node 运行时单元测试（81 个）——需先安装依赖
@@ -260,16 +260,16 @@ node --test tests/node
 # 运行时自测（握手 / 执行 / 关闭）
 node runtime/selftest.js
 
-# 端到端集成测试（测试 A–D + 用户场景回归，真实子进程 + 浮窗，20 个）
+# 端到端集成测试（测试 A–D + 用户场景回归，真实子进程 + 浮窗，21 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 
-# 集成测试 + 性能（测试 E：1000 个含中文路径的 .md 文件，共 26 个）
+# 集成测试 + 性能（测试 E：1000 个含中文路径的 .md 文件，共 27 个）
 # PowerShell:  $env:NVIM_DV_PERF="1"; nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 # bash:        NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 ```
 
-预期输出：`lua tests: 77 passed, 0 failed`、`ℹ pass 81` / `ℹ fail 0`、
-`selftest OK`、`lua tests: 20 passed`（含性能为 26 passed）。
+预期输出：`lua tests: 79 passed, 0 failed`、`ℹ pass 81` / `ℹ fail 0`、
+`selftest OK`、`lua tests: 21 passed`（含性能为 27 passed）。
 
 ## 架构
 
@@ -314,9 +314,10 @@ nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 - **`nvim-dataview: DataviewJS engine is disabled (engines.dataviewjs.enabled = false)`**
   —— 配置里关闭了 DataviewJS 引擎。
 - **`nvim-dataview: DQL engine is disabled (engines.dql.enabled = false)`** —— 同理。
-- **`nvim-dataview: no dataview/dataviewjs code block under cursor`** —— 光标
-  不在 ` ```dataview ` 或 ` ```dataviewjs ` 围栏块内（围栏行的 info string
-  必须精确匹配）。
+- **`nvim-dataview: no dataview/dataviewjs code block under cursor...`** —— 光标
+  不在块内（报错信息会列出本缓冲区所有块的起止行号）。光标在块**紧邻的上一行/
+  下一行**也可命中；若光标在**结果窗口**里执行 `:Dataview`，会自动重跑最近一次
+  查询而不是报此错。
 - **`TimeoutError` / `OutputLimit`** —— 脚本超过 `engines.dataviewjs.timeout`
   被强杀（运行时自动重启），或输出超过 `max_output_size`；按需调大配置。
 - **`unsupported in nvim-dataview v1: <token>`** —— DQL 用了子集外语法，按

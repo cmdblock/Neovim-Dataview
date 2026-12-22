@@ -71,10 +71,33 @@ end
 --- `:Dataview` — run the fenced block under the cursor.
 function M.run_cursor()
   local buf = vim.api.nvim_get_current_buf()
+  -- cursor inside the result window: re-run the most recent query instead of
+  -- reporting "no block under cursor" (the result window is also a markdown
+  -- buffer, so this is an easy trap to walk into).
+  if vim.b[buf].dataview_result == true then
+    M.refresh()
+    return
+  end
   local row = vim.api.nvim_win_get_cursor(0)[1] - 1
-  local block = require("dataview.core.blocks").find(buf, row)
+  local blocks = require("dataview.core.blocks")
+  local block = blocks.find(buf, row)
   if not block then
-    M.echo_warn("no dataview/dataviewjs code block under cursor")
+    local all = blocks.all(buf)
+    if #all == 0 then
+      M.echo_warn("no dataview/dataviewjs code block in this buffer")
+    else
+      local desc = {}
+      for i, b in ipairs(all) do
+        desc[#desc + 1] = string.format("#%d (%s, lines %d-%d)", i, b.lang, b.start_row + 1, b.end_row + 1)
+      end
+      M.echo_warn(
+        "no dataview/dataviewjs code block under cursor; this buffer has "
+          .. #all
+          .. " block(s): "
+          .. table.concat(desc, ", ")
+          .. " — move the cursor inside one and re-run"
+      )
+    end
     return
   end
   local cfg = require("dataview.config").get()

@@ -98,4 +98,57 @@ H.describe("core.blocks", function()
     -- no fences at all
     H.eq(#blocks.fence_ranges({ "a", "b" }), 0)
   end)
+
+  H.it("tolerates the cursor on the adjacent blank line above/below a block", function()
+    -- single block: blank line directly below the closing fence
+    local b = buf_with({
+      "```dataview",
+      "TABLE a",
+      "```",
+      "",
+    })
+    local blk = blocks.find(b, 3)
+    H.ok(blk, "expected tolerance below the closing fence")
+    H.eq(blk.lang, "dataview")
+    -- between two blocks: the block BELOW wins
+    local b2 = buf_with({
+      "```dataview",
+      "TABLE a",
+      "```",
+      "",
+      "```dataviewjs",
+      "dv.list(1)",
+      "```",
+    })
+    local between = blocks.find(b2, 3)
+    H.eq(between.lang, "dataviewjs", "block below the cursor wins between two blocks")
+    -- above the opening fence
+    local b3 = buf_with({ "", "```dataview", "TABLE a", "```" })
+    local above = blocks.find(b3, 0)
+    H.ok(above)
+    H.eq(above.lang, "dataview")
+    vim.api.nvim_buf_delete(b, { force = true })
+    vim.api.nvim_buf_delete(b2, { force = true })
+    vim.api.nvim_buf_delete(b3, { force = true })
+  end)
+
+  H.it("all() lists every dataview block with its line range", function()
+    local b = buf_with({
+      "```dataview",
+      "TABLE a",
+      "```",
+      "```dataviewjs",
+      "dv.list(1)",
+      "```",
+    })
+    local all = blocks.all(b)
+    H.eq(#all, 2)
+    H.eq(all[1].lang, "dataview")
+    H.eq(all[1].start_row, 0)
+    H.eq(all[1].end_row, 2)
+    H.eq(all[2].lang, "dataviewjs")
+    H.eq(all[2].start_row, 3)
+    H.eq(all[2].end_row, 5)
+    vim.api.nvim_buf_delete(b, { force = true })
+  end)
 end)
