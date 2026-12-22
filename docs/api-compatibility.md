@@ -22,8 +22,11 @@
 
 | 语法项 | 等级 | 备注 | 证据 |
 | --- | --- | --- | --- |
-| `TABLE [expr [, expr ...]]` | Compatible | 表头 = 表达式的源码文本（`e.src`）；单元格为协议 Cell（标量 / 数组 / `date`/`link`/`duration`/`task`/`json` 标记）。**列名可省略**（裸 `TABLE`）：默认单列 `file.link`（与 Dataview 官方示例 `TABLE FROM ... WHERE ...` 一致） | P:337-355, Q:169-196 |
+| `TABLE [expr [, expr ...]]` | Compatible | 表头 = 表达式的源码文本（`e.src`）；单元格为协议 Cell（标量 / 数组 / `date`/`link`/`duration`/`task`/`json` 标记）。**列名可省略**（裸 `TABLE`）：默认单列 `file.link`（与 Dataview 官方示例 `TABLE FROM ... WHERE ...` 一致）。**Partial 差异**：本引擎从不添加隐式 File 列（Obsidian 的 `TABLE x` 会前置 File 列） | P:337-355, Q:169-196 |
 | `TABLE WITHOUT HEADINGS` | Compatible | `headers = {}`，表格只渲染数据行与分隔线 | P:340-344, Q:171-175 |
+| `TABLE WITHOUT ID` | Compatible | Dataview 语义是"去掉隐式 File 列"；本引擎本就不加隐式列，故标志被接受且输出 = 显式列（大小写不敏感：`without id` 亦可） | P:356-369 |
+| `expr AS 别名` | Compatible | 列别名（中文等 CJK 标识符可用，如 `topic as 主题`）；表头显示别名；字符串别名 `AS "x"` 亦支持 | P:380-404, Q:190-196 |
+| `GROUP BY expr [, expr ...]` | Compatible | 按求值键分组（null 键聚为一组）；组序默认按键（null 最后）；`SORT` 对组排序；`LIMIT` 截断组数。**组内访问 `rows.*`**：`rows.file.link` → 组内每行的 Link 单元数组、`rows.description` → 字段值数组（隐式映射，Dataview 语义）；普通字段列取组代表行（首行）的值。**聚合函数（`length()`/`sum()` 等）不支持**（报 unsupported）；`LIST` + `GROUP BY` 不支持（显式错误） | P:451-460, Q:165-235, E:resolve_rows |
 | `LIST` | Compatible | 无表达式时默认 `file.link` | P:356-370, Q:194-204 |
 | `LIST expr` | Compatible | 单个表达式 | P:358-369 |
 | `FROM "folder"` | Compatible | 路径等于 `folder` 或以 `folder/` 为段边界前缀；前导 `./`、`/` 与尾部 `/` 会被归一；`FROM ""` = 全部页面 | Q:54-88 |
@@ -42,8 +45,8 @@
 | `SORT key [ASC|DESC] [, key2 ...]` | Compatible | 稳定排序；每键独立方向；多键按声明顺序。**null 规则**：ASC 时 null 排最后，DESC 时按完全逆序排最前；跨类型次序 `number < string < date < bool < table < other`（同类型内：数字按值、字符串/日期按值字典序、布尔 false<true、表视为相等） | P:402-418, Q:95-163 |
 | `LIMIT n` | Compatible | `n` 必须是非负整数字面量；仅一个 LIMIT 子句 | P:419-429, Q:247-253 |
 | 算术/拼接运算（`+` `-` `*` `/` `%`）与其它符号 | Unsupported | 词法器直接报 `unsupported in nvim-dataview v1: <字符>`（如 `+`） | P:149-151 |
-| `GROUP BY` | Unsupported | 子句循环遇到 `GROUP` 报 `unsupported in nvim-dataview v1: GROUP` | P:430-431 |
-| `FLATTEN` | Unsupported | 同上（`unsupported in nvim-dataview v1: FLATTEN`） | P:430-431 |
+| 聚合函数（`length()`、`sum()`、`min()`、`average()` 等） | Unsupported | GROUP BY 场景常用的聚合函数未实现，调用报 `unsupported in nvim-dataview v1: <name>` | P:296-298 |
+| `FLATTEN` | Unsupported | 报 `unsupported in nvim-dataview v1: FLATTEN` | P:430-431 |
 | `TASK` 查询 | Unsupported | 首关键字只接受 `TABLE`/`LIST`，`TASK` 报 `unsupported in nvim-dataview v1: TASK` | P:337-373 |
 | 行内字段 `key:: value` | Unsupported | 不解析正文行内字段（不报错，但该字段不存在 → 查询结果为 null）；请改用 frontmatter | `core/frontmatter.lua:158`（仅 frontmatter） |
 | frontmatter YAML | Partial | 纯 Lua YAML 解析；简单 flow 列表 `[a, b]` 经预归一化支持；**嵌套 flow 集合**不支持 → 该文件字段为空并产生 warning；日期字符串归一化为 `{type="date"}`；顶层 `file` 键被丢弃（避免与内置冲突） | `core/frontmatter.lua:1-5, 44, 158` |

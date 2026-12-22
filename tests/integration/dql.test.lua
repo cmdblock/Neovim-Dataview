@@ -187,12 +187,47 @@ WHERE status = "done"
     vim.api.nvim_set_current_win(orig)
   end)
 
+  H.it("user regression: WITHOUT ID + AS + GROUP BY with rows.* columns", function()
+    local folder = "20-Study/10-Tools/代码编辑器/neovim/neovim 插件总览"
+    G.write(dir .. "/" .. folder .. "/01 插件A.md", "---\ntopic: 编辑\ndescription: 描述A\n---\n# A\n")
+    G.write(dir .. "/" .. folder .. "/02 插件B.md", "---\ntopic: 编辑\ndescription: 描述B\n---\n# B\n")
+    G.write(dir .. "/" .. folder .. "/03 插件C.md", "---\ntopic: 查找\ndescription: 描述C\n---\n# C\n")
+    local index = require("dataview.core.index")
+    index.reset()
+    index.build_once()
+    local file = dir .. "/插件总览.md"
+    G.write(file, [[```dataview
+table without id
+topic as 主题,
+rows.file.link as Title,
+rows.description as 说明
+from "20-Study/10-Tools/代码编辑器/neovim/neovim 插件总览"
+WHERE !contains(file.name, "00")
+group by topic
+sort file.name
+```
+]])
+    orig = G.run_block(file, "dataview", 1)
+    local win, buf = G.result_win()
+    H.ok(G.has(buf, "主题"), "alias header 主题")
+    H.ok(G.has(buf, "Title"), "alias header Title")
+    H.ok(G.has(buf, "说明"), "alias header 说明")
+    H.ok(G.has(buf, "编辑"), "group key 编辑")
+    H.ok(G.has(buf, "查找"), "group key 查找")
+    H.ok(G.has(buf, "描述A"), "rows.description cell")
+    H.ok(G.has(buf, "插件A"), "rows.file.link cell")
+    H.ok(G.has(buf, "插件B"), "rows.file.link cell")
+    H.ok(not G.has(buf, "描述D"), "no phantom rows")
+    vim.api.nvim_win_close(win, true)
+    vim.api.nvim_set_current_win(orig)
+  end)
+
   H.it("unsupported DQL errors explicitly (no silent approximation)", function()
     local q = require("dataview.dql.query")
     local index = require("dataview.core.index")
     for _, code in ipairs({
       "TASK\nFROM \"10-Work\"",
-      "TABLE x\nGROUP BY status",
+      "TABLE x\nFLATTEN status",
       "LIST\nFROM #数学",
     }) do
       local r = q.run(code, { pages = index.get_pages(), this = nil })

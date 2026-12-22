@@ -38,7 +38,7 @@ Neovim-Dataview/
 └── tests/
     ├── harness.lua          自定义零依赖 Lua 测试框架
     ├── run.lua              Lua 单元测试入口
-    ├── lua/                 8 个 spec（73 用例）
+    ├── lua/                 8 个 spec（75 用例）
     ├── node/                node:test 测试（77 用例）+ runtime-client.js 辅助
     └── integration/         端到端测试（A–D + E 性能）：run.lua, vault_gen.lua, *.test.lua
 ```
@@ -70,9 +70,9 @@ npm install --prefix runtime
 ## 3. 验证命令与预期输出
 
 ```sh
-# 1) Lua 单元测试（73 用例）
+# 1) Lua 单元测试（75 用例）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
-# 预期: lua tests: 73 passed, 0 failed, 73 total   （退出码 0）
+# 预期: lua tests: 75 passed, 0 failed, 75 total   （退出码 0）
 
 # 2) Node 运行时单元测试（77 用例）
 node --test tests/node
@@ -84,14 +84,14 @@ node runtime/selftest.js
 
 # 4) 端到端集成测试（真实 Neovim + 真实 Node 子进程 + 浮窗）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
-# 预期: lua tests: 16 passed, 0 failed, 16 total     （退出码 0）
+# 预期: lua tests: 17 passed, 0 failed, 17 total     （退出码 0）
 
 # 5) 集成测试 + 性能（测试 E：1000 个含中文路径的 .md 文件）
 #    PowerShell:
 $env:NVIM_DV_PERF="1"; nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 #    bash:
 NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
-# 预期: lua tests: 22 passed, 0 failed, 22 total     （退出码 0）
+# 预期: lua tests: 23 passed, 0 failed, 23 total     （退出码 0）
 ```
 
 集成测试的环境变量开关：
@@ -118,7 +118,7 @@ NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integra
 
 ## 4. 测试体系
 
-### 4.1 Lua 单元测试（`tests/lua/`，8 个 spec，73 用例）
+### 4.1 Lua 单元测试（`tests/lua/`，8 个 spec，75 用例）
 
 `blocks_spec`、`frontmatter_spec`、`index_spec`、`parser_spec`、`protocol_spec`、
 `query_spec`、`renderer_spec`、`runtime_spec`。入口 `tests/run.lua` 按
@@ -196,9 +196,12 @@ string；现 Node 接受 string 或 null，其它类型仍报 `ProtocolError`。
 
 ### DQL（Lua）
 
-- 不支持 `GROUP BY`、`FLATTEN`、`TASK` 查询、`FROM #tag`、多源 FROM
-  （`AND`/`OR`/`-folder`）、`contains()` 之外的函数、算术/拼接运算、行内字段
+- 不支持 `FLATTEN`、`TASK` 查询、`FROM #tag`、多源 FROM
+  （`AND`/`OR`/`-folder`）、`contains()` 之外的函数（含 GROUP BY 的聚合函数
+  `length()`/`sum()` 等）、算术/拼接运算、行内字段
   `key:: value`（这些都会显式报错，行内字段除外——它只是不产生字段）。
+  `GROUP BY` 已支持（`rows.*` 隐式映射、`SORT`/`LIMIT` 作用于组），但
+  `LIST` + `GROUP BY` 显式报错。
 - 正文标签/链接/任务扫描**不跳过行内代码**（`` `#not-a-tag` `` 会被当作标签）；
   也不解析 fenced code block 之外的语言语义。
 - 标签仅做 `#tag` 词法扫描（支持中文、`/`、`-`、`_`），不处理 `#tag/sub` 的
@@ -232,6 +235,6 @@ string；现 Node 接受 string 或 null，其它类型仍报 `ProtocolError`。
 
 ### Phase 6/7 未做项（`开发文档.md` 后续阶段）
 
-- DQL 高级子句（GROUP BY / FLATTEN / TASK）、`dv.io` / `dv.view`；
+- DQL 高级子句（FLATTEN / TASK / GROUP BY 聚合函数）、`dv.io` / `dv.view`；
 - 常驻 worker 池化、增量目录扫描自动化（文件监听）、缓存持久化；
 - OS 级隔离（容器/受限进程）。

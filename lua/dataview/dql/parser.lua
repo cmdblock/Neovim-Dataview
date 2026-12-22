@@ -22,6 +22,9 @@ local KEYWORDS = {
   ASC = true,
   DESC = true,
   LIMIT = true,
+  AS = true,
+  GROUP = true,
+  BY = true,
 }
 
 local LITERAL_NAMES = {
@@ -114,14 +117,14 @@ local function tokenize(code)
       end
       local text = code:sub(start, i - 1)
       push({ type = "number", text = text, value = tonumber(text), line = line, s = start, e = i - 1 })
-    elseif c:match("[%a_]") then
+    elseif c:match("[%a_\128-\255]") then
       local start = i
-      while i <= n and code:sub(i, i):match("[%w_]") do
+      while i <= n and code:sub(i, i):match("[%w_\128-\255]") do
         i = i + 1
       end
-      while code:sub(i, i) == "." and code:sub(i + 1, i + 1):match("[%a_]") do
+      while code:sub(i, i) == "." and code:sub(i + 1, i + 1):match("[%a_\128-\255]") do
         i = i + 1
-        while i <= n and code:sub(i, i):match("[%w_]") do
+        while i <= n and code:sub(i, i):match("[%w_\128-\255]") do
           i = i + 1
         end
       end
@@ -350,10 +353,21 @@ function M.parse(code)
     if first.type == "keyword" and first.text == "TABLE" then
       p:advance()
       local without_headings = false
+      local without_id = false
       if p:at("keyword", "WITHOUT") then
         p:advance()
-        p:expect("keyword", "HEADINGS")
-        without_headings = true
+        if p:at("keyword", "HEADINGS") then
+          p:advance()
+          without_headings = true
+        elseif p:peek().type == "name" and p:peek().text:upper() == "ID" then
+          -- `TABLE WITHOUT ID`: Dataview drops the implicit File column. This
+          -- engine never adds one, so the flag is accepted and matches the
+          -- explicit-columns semantics (documented Partial).
+          p:advance()
+          without_id = true
+        else
+          error(fail(p:peek()), 0)
+        end
       end
       local exprs = {}
       local t = p:peek()
@@ -366,17 +380,28 @@ function M.parse(code)
         or (t.type == "op" and (t.text == "(" or t.text == "!"))
         or (t.type == "keyword" and t.text == "NOT")
       if starts_expr then
-        local start_tok = p:peek()
-        exprs[1] = p:parse_or()
-        exprs[1].src = code:sub(start_tok.s, p.toks[p.pos - 1].e)
-        while p:accept("op", ",") do
-          start_tok = p:peek()
+        -- one column: expression [AS 别名]
+        local function parse_col()
+          local start_tok = p:peek()
           local e = p:parse_or()
           e.src = code:sub(start_tok.s, p.toks[p.pos - 1].e)
-          exprs[#exprs + 1] = e
+          if p:at("keyword", "AS") then
+            p:advance()
+            local alias_tok = p:peek()
+            if alias_tok.type ~= "name" and alias_tok.type ~= "string" then
+              error(fail(alias_tok), 0)
+            end
+            p:advance()
+            e.as = alias_tok.type == "string" and alias_tok.value or alias_tok.text
+          end
+          return e
+        end
+        exprs[1] = parse_col()
+        while p:accept("op", ",") do
+          exprs[#exprs + 1] = parse_col()
         end
       end
-      head = { kind = "table", exprs = exprs, without_headings = without_headings }
+      head = { kind = "table", exprs = exprs, without_headings = without_headings, without_id = without_id }
     elseif first.type == "keyword" and first.text == "LIST" then
       p:advance()
       local expr = nil
@@ -423,6 +448,17 @@ function M.parse(code)
         end
         p:advance()
         head.where = p:parse_or()
+      elseif c.type == "keyword" and c.text == "GROUP" then
+        if head.group then
+          error(fail(c), 0)
+        end
+        p:advance()
+        p:expect("keyword", "BY")
+        local keys = {}
+        repeat
+          keys[#keys + 1] = { expr = p:parse_or() }
+        until not p:accept("op", ",")
+        head.group = keys
       elseif c.type == "keyword" and c.text == "SORT" then
         if head.sort then
           error(fail(c), 0)

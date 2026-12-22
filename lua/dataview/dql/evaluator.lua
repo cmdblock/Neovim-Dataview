@@ -132,11 +132,82 @@ local function date_cell(sec)
   return { type = "date", value = os.date("%Y-%m-%dT%H:%M:%S", sec) }
 end
 
+---@param v any
+---@return boolean
+local function is_list(v)
+  if type(v) ~= "table" then
+    return false
+  end
+  local mt = getmetatable(v)
+  if mt and mt.__is_array then
+    return true
+  end
+  return vim.islist(v)
+end
+
+--- Resolve `rows.<rest>` for GROUP BY: map the accessor over each group row
+--- (Dataview semantics — `rows.file.link` yields an array of link cells,
+--- `rows.description` an array of field values).
+---@param path string[] full path starting with "rows"
+---@param rows table[]|nil group rows (pages)
+---@return any
+local function resolve_rows(path, rows)
+  if type(rows) ~= "table" then
+    return nil
+  end
+  local rest = {}
+  for i = 2, #path do
+    rest[#rest + 1] = path[i]
+  end
+  local out = {}
+  for _, row in ipairs(rows) do
+    if #rest == 0 then
+      out[#out + 1] = row
+    elseif rest[1] == "file" and #rest == 2 and rest[2] == "link" then
+      if type(row) == "table" and row.file then
+        out[#out + 1] = {
+          type = "link",
+          path = row.id or row.file.path or "",
+          display = row.file.name or "",
+        }
+      end
+    else
+      local cur
+      if rest[1] == "file" then
+        cur = type(row) == "table" and row.file or nil
+      else
+        cur = type(row) == "table" and row.fields and row.fields[rest[1]] or nil
+      end
+      for i = 2, #rest do
+        if type(cur) ~= "table" then
+          cur = nil
+          break
+        end
+        if is_list(cur) then
+          local mapped = {}
+          for _, item in ipairs(cur) do
+            if type(item) == "table" then
+              mapped[#mapped + 1] = item[rest[i]]
+            end
+          end
+          cur = mapped
+        else
+          cur = cur[rest[i]]
+        end
+      end
+      out[#out + 1] = cur
+    end
+  end
+  return out
+end
+
 --- Resolve a dotted identifier path against the query context.
 --- Special cells: `file.link` -> Link cell, `file.mtime`/`file.ctime`
 --- (unix seconds) -> Date markers (local time, with seconds).
+--- `rows.*` (GROUP BY) resolves against the group rows (see resolve_rows);
+--- array values are implicitly mapped over (Dataview semantics).
 ---@param path string[]
----@param ctx { page: table|nil, this: table|nil }
+---@param ctx { page: table|nil, this: table|nil, rows: table[]|nil }
 ---@return any value
 function M.resolve_path(path, ctx)
   ctx = ctx or { page = nil, this = nil }
@@ -161,6 +232,9 @@ function M.resolve_path(path, ctx)
     end
   end
   local first = path[1]
+  if first == "rows" then
+    return resolve_rows(path, ctx.rows)
+  end
   local cur
   if first == "file" then
     cur = page and page.file or nil
@@ -176,7 +250,18 @@ function M.resolve_path(path, ctx)
     if type(cur) ~= "table" then
       return nil
     end
-    cur = cur[path[i]]
+    if is_list(cur) then
+      -- implicit map over arrays (Dataview semantics)
+      local out = {}
+      for _, item in ipairs(cur) do
+        if type(item) == "table" then
+          out[#out + 1] = item[path[i]]
+        end
+      end
+      cur = out
+    else
+      cur = cur[path[i]]
+    end
   end
   return cur
 end

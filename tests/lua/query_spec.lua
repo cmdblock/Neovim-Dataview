@@ -36,6 +36,8 @@ local PAGES = {
     due = { type = "date", value = "2026-11-13" },
     start = { type = "date", value = "2026-01-01" },
     tags = { "x", "y" },
+    topic = "A",
+    description = "描述a",
   }),
   page("sub/b.md", {
     status = "done",
@@ -44,8 +46,10 @@ local PAGES = {
     due = { type = "date", value = "2026-05-01" },
     start = { type = "date", value = "2026-02-01" },
     tags = { "y" },
+    topic = "A",
+    description = "描述b",
   }),
-  page("sub/c.md", { status = "todo", priority = 5, done = false }),
+  page("sub/c.md", { status = "todo", priority = 5, done = false, topic = "B", description = "描述c" }),
 }
 
 ---@param code string
@@ -155,6 +159,29 @@ H.describe("dql.query", function()
     H.eq(#orr.rows, 2)
   end)
 
+  H.it("supports GROUP BY with rows.* columns, AS aliases and WITHOUT ID", function()
+    local res = run('TABLE WITHOUT ID topic AS 主题, rows.file.link AS Title, rows.description AS 说明 FROM "" GROUP BY topic SORT topic DESC')
+    H.eq(res.type, "table")
+    H.eq(res.headers, { "主题", "Title", "说明" })
+    H.eq(#res.rows, 2)
+    -- DESC: group B first
+    H.eq(res.rows[1][1], "B")
+    H.eq(#res.rows[1][2], 1)
+    H.eq(res.rows[1][2][1].type, "link")
+    H.eq(res.rows[1][2][1].path, "sub/c.md")
+    H.eq(res.rows[1][3], { "描述c" })
+    H.eq(res.rows[2][1], "A")
+    H.eq(#res.rows[2][2], 2)
+    H.eq(res.rows[2][3], { "描述a", "描述b" })
+    -- group sources point at the representative (first) row
+    H.eq(res.source_paths[1], "sub/c.md")
+    H.eq(res.source_paths[2], "a.md")
+    -- LIST grouping is explicitly unsupported
+    local bad = run("LIST\nGROUP BY topic")
+    H.eq(bad.type, "error")
+    H.ok(bad.text:find("unsupported in nvim-dataview v1: GROUP", 1, true), bad.text)
+  end)
+
   H.it("sorts by multiple keys and honors LIMIT", function()
     local res = run("TABLE file.name SORT status ASC, priority DESC")
     H.eq(#res.rows, 3)
@@ -207,9 +234,9 @@ H.describe("dql.query", function()
   end)
 
   H.it("returns an error Result for unsupported syntax", function()
-    local res = run("TABLE x GROUP BY y")
+    local res = run("TABLE x FLATTEN y")
     H.eq(res.type, "error")
-    H.ok(res.text:find("unsupported in nvim-dataview v1: GROUP", 1, true), res.text)
+    H.ok(res.text:find("unsupported in nvim-dataview v1: FLATTEN", 1, true), res.text)
   end)
 
   H.it("handles an empty page set", function()
