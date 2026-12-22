@@ -41,7 +41,29 @@ Compatible / Partial / Unsupported matrix.
 
 ## 安装
 
-### 手动（runtimepath）
+### lazy.nvim（从 GitHub，推荐）
+
+```lua
+{
+  "cmdblock/Neovim-Dataview",
+  build = "npm install --prefix runtime", -- 安装 DataviewJS 运行时依赖（只用 DQL 可省略此配置）
+  config = function()
+    require("dataview").setup({})
+  end,
+}
+```
+
+- `build` 钩子会在安装/更新时自动执行 `npm install`（安装 `runtime/` 里的
+  `luxon` 依赖）；没有 Node.js / 不需要 DataviewJS 时可以去掉这一行，DQL
+  照常工作。
+- 未调用 `setup()` 时命令也能用（懒加载默认配置，首次 `:Dataview` 时同步构建索引）。
+
+### 手动（git clone + runtimepath）
+
+```sh
+git clone https://github.com/cmdblock/Neovim-Dataview.git ~/path/to/Neovim-Dataview
+npm install --prefix ~/path/to/Neovim-Dataview/runtime   # 只有 DataviewJS 需要
+```
 
 ```lua
 -- init.lua
@@ -49,26 +71,17 @@ vim.opt.runtimepath:append("~/path/to/Neovim-Dataview")
 require("dataview").setup({})
 ```
 
-然后安装 Node 侧依赖（只有 DataviewJS 需要）：
-
-```sh
-npm install --prefix runtime
-```
-
-### lazy.nvim
+### 本地开发（直接指到源码目录）
 
 ```lua
 {
-  dir = "~/path/to/Neovim-Dataview",
+  dir = "E:/aisource/Neovim-Plugin-Develop/Neovim-Dataview", -- 你的源码路径
   name = "nvim-dataview",
   config = function()
     require("dataview").setup({})
   end,
 }
 ```
-
-> 插件未发布到 GitHub 前请使用本地目录安装；命令在未调用 `setup()` 时也能用
-> （懒加载默认配置，首次 `:Dataview` 时同步构建索引）。
 
 ## 配置
 
