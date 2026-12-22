@@ -182,6 +182,43 @@ H.describe("dql.query", function()
     H.ok(bad.text:find("unsupported in nvim-dataview v1: GROUP", 1, true), bad.text)
   end)
 
+  H.it("supports GROUP BY aggregate functions (length/sum/min/max/average)", function()
+    local res = run([[TABLE WITHOUT ID
+topic AS 主题,
+length(rows) AS 数量,
+sum(rows.priority) AS 总,
+min(rows.priority) AS 小,
+max(rows.priority) AS 大,
+average(rows.priority) AS 均
+FROM "" GROUP BY topic SORT topic ASC]])
+    H.eq(res.type, "table")
+    H.eq(res.headers, { "主题", "数量", "总", "小", "大", "均" })
+    -- group A = a(priority 3) + b(priority 1); group B = c(priority 5)
+    H.eq(res.rows[1][1], "A")
+    H.eq(res.rows[1][2], 2)
+    H.eq(res.rows[1][3], 4)
+    H.eq(res.rows[1][4], 1)
+    H.eq(res.rows[1][5], 3)
+    H.eq(res.rows[1][6], 2)
+    H.eq(res.rows[2][1], "B")
+    H.eq(res.rows[2][2], 1)
+    H.eq(res.rows[2][3], 5)
+    H.eq(res.rows[2][4], 5)
+    H.eq(res.rows[2][5], 5)
+    H.eq(res.rows[2][6], 5)
+    -- length on strings; non-numeric sum -> null cell
+    local l = run("TABLE length(file.name) AS n")
+    H.eq(l.rows[1][1], 1)
+    local bad = run('TABLE sum(rows.topic) AS s FROM "" GROUP BY topic')
+    H.eq(bad.rows[1][1], vim.NIL, "sum over strings must be null")
+    -- min/max over strings
+    local sm = run('TABLE min(rows.file.name) AS lo, max(rows.file.name) AS hi FROM "" GROUP BY topic')
+    H.eq(sm.rows[1][1], "a")
+    H.eq(sm.rows[1][2], "b")
+    H.eq(sm.rows[2][1], "c")
+    H.eq(sm.rows[2][2], "c")
+  end)
+
   H.it("sorts by multiple keys and honors LIMIT", function()
     local res = run("TABLE file.name SORT status ASC, priority DESC")
     H.eq(#res.rows, 3)

@@ -8,6 +8,19 @@ function M.is_date(v)
   return type(v) == "table" and v.type == "date" and type(v.value) == "string"
 end
 
+---@param v any
+---@return boolean
+local function is_list(v)
+  if type(v) ~= "table" then
+    return false
+  end
+  local mt = getmetatable(v)
+  if mt and mt.__is_array then
+    return true
+  end
+  return vim.islist(v)
+end
+
 --- Value category used for comparison rules (开发文档 §5.2 / task contract).
 ---@param v any
 ---@return "null"|"number"|"string"|"bool"|"date"|"table"|"other"
@@ -126,23 +139,145 @@ function M.contains(a, b)
   return false
 end
 
+--- `length(x)`: list length, string char count, map key count; nil -> 0.
+---@param v any
+---@return integer|nil
+function M.length(v)
+  if v == nil or v == vim.NIL then
+    return 0
+  end
+  if type(v) == "string" then
+    return vim.fn.strchars(v)
+  end
+  if type(v) == "table" then
+    if is_list(v) then
+      return #v
+    end
+    local n = 0
+    for _ in pairs(v) do
+      n = n + 1
+    end
+    return n
+  end
+  return nil
+end
+
+--- Collect numeric items from a list (nulls skipped). Returns nil when any
+--- non-null item is non-numeric (Dataview-style null on invalid input).
+---@param v any
+---@return number[]|nil
+local function numerics(v)
+  if not is_list(v) then
+    return nil
+  end
+  local out = {}
+  for _, item in ipairs(v) do
+    if item == nil or item == vim.NIL then
+      -- skipped
+    elseif type(item) == "number" then
+      out[#out + 1] = item
+    else
+      return nil
+    end
+  end
+  return out
+end
+
+--- `sum(list)`: sum of numeric items (nulls skipped); invalid -> nil.
+---@param v any
+---@return number|nil
+function M.sum(v)
+  local nums = numerics(v)
+  if not nums then
+    return nil
+  end
+  local total = 0
+  for _, n in ipairs(nums) do
+    total = total + n
+  end
+  return total
+end
+
+--- `average(list)`: arithmetic mean of numeric items (nulls skipped).
+---@param v any
+---@return number|nil
+function M.average(v)
+  local nums = numerics(v)
+  if not nums or #nums == 0 then
+    return nil
+  end
+  local total = 0
+  for _, n in ipairs(nums) do
+    total = total + n
+  end
+  return total / #nums
+end
+
+--- Ordering used by min/max (same rules as SORT: nulls last, category order
+--- number < string < date < bool < table < other).
+---@param a any
+---@param b any
+---@return integer -1|0|1
+local function cmp_values(a, b)
+  local ca, cb = M.category(a), M.category(b)
+  if ca == "null" and cb == "null" then
+    return 0
+  end
+  if ca == "null" then
+    return 1
+  end
+  if cb == "null" then
+    return -1
+  end
+  if ca ~= cb then
+    local order = { number = 1, string = 2, date = 3, bool = 4, table = 5, other = 6 }
+    return (order[ca] or 6) < (order[cb] or 6) and -1 or 1
+  end
+  if ca == "bool" then
+    if a == b then
+      return 0
+    end
+    return a == false and -1 or 1
+  end
+  if ca == "table" then
+    return 0
+  end
+  local av = ca == "date" and a.value or a
+  local bv = cb == "date" and b.value or b
+  if av == bv then
+    return 0
+  end
+  return av < bv and -1 or 1
+end
+
+--- `min(list)` / `max(list)`: extreme by SORT ordering rules (nulls skipped).
+---@param v any
+---@param which string "min"|"max"
+---@return any
+function M.extreme(v, which)
+  if not is_list(v) then
+    return nil
+  end
+  local best = nil
+  for _, item in ipairs(v) do
+    if item ~= nil and item ~= vim.NIL then
+      if best == nil then
+        best = item
+      else
+        local c = cmp_values(item, best)
+        if (which == "min" and c < 0) or (which == "max" and c > 0) then
+          best = item
+        end
+      end
+    end
+  end
+  return best
+end
+
 ---@param sec integer unix seconds
 ---@return table { type="date", value="YYYY-MM-DDTHH:MM:SS" } local time
 local function date_cell(sec)
   return { type = "date", value = os.date("%Y-%m-%dT%H:%M:%S", sec) }
-end
-
----@param v any
----@return boolean
-local function is_list(v)
-  if type(v) ~= "table" then
-    return false
-  end
-  local mt = getmetatable(v)
-  if mt and mt.__is_array then
-    return true
-  end
-  return vim.islist(v)
 end
 
 --- Resolve `rows.<rest>` for GROUP BY: map the accessor over each group row
@@ -296,8 +431,27 @@ function M.eval(expr, ctx)
     return M.compare(M.eval(expr.left, ctx), op, M.eval(expr.right, ctx))
   end
   if kind == "call" then
+    local args = {}
+    for _, a in ipairs(expr.args) do
+      args[#args + 1] = M.eval(a, ctx)
+    end
     if expr.name == "contains" then
-      return M.contains(M.eval(expr.args[1], ctx), M.eval(expr.args[2], ctx))
+      return M.contains(args[1], args[2])
+    end
+    if expr.name == "length" then
+      return M.length(args[1])
+    end
+    if expr.name == "sum" then
+      return M.sum(args[1])
+    end
+    if expr.name == "average" then
+      return M.average(args[1])
+    end
+    if expr.name == "min" then
+      return M.extreme(args[1], "min")
+    end
+    if expr.name == "max" then
+      return M.extreme(args[1], "max")
     end
     return false
   end

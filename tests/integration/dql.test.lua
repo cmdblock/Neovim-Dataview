@@ -222,6 +222,38 @@ sort file.name
     vim.api.nvim_set_current_win(orig)
   end)
 
+  H.it("GROUP BY aggregates: length/sum/min/max/average over rows", function()
+    G.write(dir .. "/20-Study/agg/A.md", "---\ntopic: t1\npriority: 3\n---\n# A\n")
+    G.write(dir .. "/20-Study/agg/B.md", "---\ntopic: t1\npriority: 1\n---\n# B\n")
+    G.write(dir .. "/20-Study/agg/C.md", "---\ntopic: t2\npriority: 5\n---\n# C\n")
+    local index = require("dataview.core.index")
+    index.reset()
+    index.build_once()
+    local file = dir .. "/聚合.md"
+    G.write(file, [[```dataview
+table without id
+topic as 主题,
+length(rows) as 数量,
+sum(rows.priority) as 总,
+min(rows.priority) as 小,
+max(rows.priority) as 大,
+average(rows.priority) as 均
+from "20-Study/agg"
+group by topic
+```
+]])
+    orig = G.run_block(file, "dataview", 1)
+    local win, buf = G.result_win()
+    local full = table.concat(G.lines(buf), "\n")
+    H.ok(full:find("主题") and full:find("数量"), "aggregate headers")
+    H.ok(full:find("t1") and full:find("t2"), "group keys")
+    -- t1 row: 2 | 4 | 1 | 3 | 2 ; t2 row: 1 | 5 | 5 | 5 | 5
+    H.ok(full:find("2%s*│%s*4%s*│%s*1%s*│%s*3%s*│%s*2"), "t1 aggregates (length/sum/min/max/average):\n" .. full)
+    H.ok(full:find("1%s*│%s*5%s*│%s*5%s*│%s*5%s*│%s*5"), "t2 aggregates:\n" .. full)
+    vim.api.nvim_win_close(win, true)
+    vim.api.nvim_set_current_win(orig)
+  end)
+
   H.it("unsupported DQL errors explicitly (no silent approximation)", function()
     local q = require("dataview.dql.query")
     local index = require("dataview.core.index")

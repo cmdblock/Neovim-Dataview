@@ -202,11 +202,12 @@ dv.table(
   默认单列文件链接）、`expr AS 别名`（中文别名可用）、`LIST`、`FROM "folder"` /
   `FROM this.file.folder` / `FROM ""`、`WHERE`（`=` `!=` `>` `<` `>=` `<=`
   `AND` `OR` `NOT` 括号、`contains()`，含 Dataview 别名 `==`/`&&`/`||`/`!`，
-  关键字大小写不敏感）、`GROUP BY`（组内 `rows.*` 隐式映射，聚合函数未实现）、
+  关键字大小写不敏感）、`GROUP BY`（组内 `rows.*` 隐式映射 + 聚合函数
+  `length(rows)`/`sum(rows.field)`/`min`/`max`/`average`）、
   多键 `SORT ... ASC|DESC`、`LIMIT n`。
   `file.link` 以 Obsidian 双链格式 `[[文件名]]` 显示（`<CR>` 仍可跳转到源文件）。
-  `FLATTEN` / `TASK` / `FROM #tag` / 聚合函数（`length()`/`sum()` 等）/
-  其它函数 → 解析错误 `unsupported in nvim-dataview v1: <token>`。
+  `FLATTEN` / `TASK` / `FROM #tag` / 其它函数 → 解析错误
+  `unsupported in nvim-dataview v1: <token>`。
 - **DataviewJS 支持**：`dv.pages/page/current/array/isArray/table/list/header/
 paragraph/span/taskList/date/duration`，`dv.el` 为 Partial；DataArray 的
   `where/filter/map/flatMap/sort/groupBy/distinct/limit/slice/first/last/
@@ -227,7 +228,7 @@ size,ctime,mtime,tags,links,tasks}`；日期标记转 luxon `DateTime`、时长�
 在仓库根目录执行：
 
 ```sh
-# Lua 单元测试（75 个）
+# Lua 单元测试（77 个）
 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/run.lua"
 
 # Node 运行时单元测试（77 个）——需先安装依赖
@@ -245,8 +246,8 @@ nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 # bash:        NVIM_DV_PERF=1 nvim --headless -u NONE -c "set rtp+=." -c "luafile tests/integration/run.lua"
 ```
 
-预期输出：`lua tests: 75 passed, 0 failed`、`ℹ pass 77` / `ℹ fail 0`、
-`selftest OK`、`lua tests: 17 passed`（含性能为 23 passed）。
+预期输出：`lua tests: 77 passed, 0 failed`、`ℹ pass 77` / `ℹ fail 0`、
+`selftest OK`、`lua tests: 18 passed`（含性能为 24 passed）。
 
 ## 架构
 

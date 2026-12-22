@@ -36,6 +36,18 @@ local LITERAL_NAMES = {
   ["NULL"] = true,
 }
 
+--- Built-in DQL functions (case-insensitive): contains() takes 2 arguments,
+--- the aggregate/array functions take 1. Everything else is rejected at
+--- parse time with `unsupported in nvim-dataview v1: <name>`.
+local FUNCTIONS = {
+  contains = true,
+  length = true,
+  sum = true,
+  min = true,
+  max = true,
+  average = true,
+}
+
 ---@class DqlToken
 ---@field type "keyword"|"name"|"number"|"string"|"op"|"hash"|"eof"
 ---@field text string
@@ -309,7 +321,8 @@ function parser:parse_primary()
     if next_tok and next_tok.type == "op" and next_tok.text == "(" then
       self:advance() -- name
       self:advance() -- (
-      if t.text ~= "contains" then
+      local fname = t.text:lower()
+      if not FUNCTIONS[fname] then
         error(fail(t), 0)
       end
       local args = { self:parse_or() }
@@ -317,10 +330,15 @@ function parser:parse_primary()
         args[#args + 1] = self:parse_or()
       end
       self:expect("op", ")")
-      if #args ~= 2 then
-        error(fail(t), 0)
+      local arity = fname == "contains" and 2 or 1
+      if #args ~= arity then
+        error({
+          message = "unsupported in nvim-dataview v1: "
+            .. fname .. " (expects " .. arity .. " argument(s))",
+          line = t.line,
+        }, 0)
       end
-      return { kind = "call", name = "contains", args = args }
+      return { kind = "call", name = fname, args = args }
     end
     self:advance()
     local path = {}

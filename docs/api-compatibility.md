@@ -38,14 +38,14 @@
 | 逻辑 `AND` `OR` `NOT` 与括号 | Compatible | Dataview 别名：`&&` = `AND`、`||` = `OR`、`!` = `NOT`（如 `!contains(...)`）；优先级 `NOT` > `AND` > `OR`；真值规则：`nil`/`false`/`null` 为假，其余为真 | P:214-279, E:99-104, E:200-211 |
 | 关键字大小写 | Compatible | 与 Dataview 一致不敏感：`table`/`TABLE`/`From`/`and` 均可（规范化为大写匹配） | P:117-135 |
 | `contains(haystack, needle)` | Compatible | 字符串子串（字面匹配）或数组包含（逐项按 `=` 比较）；其它组合为 false；必须恰好 2 个参数 | P:293-307, E:111-127 |
-| 其它函数（`date()`、`link()`、`startswith()`、`choice()` 等） | Unsupported | 非 `contains` 的调用报 `unsupported in nvim-dataview v1: <name>` | P:296-298 |
+| 聚合/数组函数 `length(rows)`、`sum(rows.field)`、`min`/`max(rows.field)`、`average(rows.field)` | Compatible | GROUP BY 常用聚合（大小写不敏感）：`length` = 列表长度/字符串字符数/map 键数（nil→0）；`sum`/`average` 对数值列表求和/均值（null 跳过，含非数值 → null）；`min`/`max` 按 SORT 排序规则取极值（null 跳过，空列表 → null）；均可作用于任意数组（如 `length(file.links)`） | P:FUNCTIONS, E:length/sum/average/extreme |
+| 其它函数（`date()`、`link()`、`startswith()`、`choice()` 等） | Unsupported | 非内置函数的调用报 `unsupported in nvim-dataview v1: <name>`；参数个数不符报 `<name> (expects N argument(s))` | P:296-298 |
 | 字面量：字符串（单/双引号，`\n` `\t` `\\` 转义）、数字（整数/小数/负数）、`true`/`false`/`null`（大小写不敏感） | Compatible | 未闭合字符串 → `unterminated string` 错误 | P:27-34, P:68-100, P:101-116, P:266-291 |
 | 点分路径 `a.b.c`（`file.*`、`this.*`、frontmatter 字段） | Compatible | `file.link` → Link 单元 `{type="link", path, display}`，**渲染为 `[[display]]` 双链格式**（display 为空回退 path）；`file.mtime`/`file.ctime` → Date 单元（本地时间 ISO）；`this.*` 指向查询源文件（当前缓冲区实时内容）；缺失字段 → null | P:310-314, E:141-182 |
 | `file.*` 字段 | Compatible | `name` `path` `folder` `ext` `size` `ctime` `mtime` `tags` `links` `tasks`（另有 `link` 单元）；`links` 为字符串数组（Dataview 为 Link 对象 → 见备注） | `core/index.lua:230-241`, E:144-161 |
 | `SORT key [ASC|DESC] [, key2 ...]` | Compatible | 稳定排序；每键独立方向；多键按声明顺序。**null 规则**：ASC 时 null 排最后，DESC 时按完全逆序排最前；跨类型次序 `number < string < date < bool < table < other`（同类型内：数字按值、字符串/日期按值字典序、布尔 false<true、表视为相等） | P:402-418, Q:95-163 |
 | `LIMIT n` | Compatible | `n` 必须是非负整数字面量；仅一个 LIMIT 子句 | P:419-429, Q:247-253 |
 | 算术/拼接运算（`+` `-` `*` `/` `%`）与其它符号 | Unsupported | 词法器直接报 `unsupported in nvim-dataview v1: <字符>`（如 `+`） | P:149-151 |
-| 聚合函数（`length()`、`sum()`、`min()`、`average()` 等） | Unsupported | GROUP BY 场景常用的聚合函数未实现，调用报 `unsupported in nvim-dataview v1: <name>` | P:296-298 |
 | `FLATTEN` | Unsupported | 报 `unsupported in nvim-dataview v1: FLATTEN` | P:430-431 |
 | `TASK` 查询 | Unsupported | 首关键字只接受 `TABLE`/`LIST`，`TASK` 报 `unsupported in nvim-dataview v1: TASK` | P:337-373 |
 | 行内字段 `key:: value` | Unsupported | 不解析正文行内字段（不报错，但该字段不存在 → 查询结果为 null）；请改用 frontmatter | `core/frontmatter.lua:158`（仅 frontmatter） |
